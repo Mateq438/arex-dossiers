@@ -64,10 +64,11 @@ header button.pri{background:#fff;color:var(--blue);border-color:#fff}
 #sync{font-size:12px;opacity:.85}
 </style>
 <header><div class="in">
-  <div class="logo"><img src="assets/logo.jpg" alt="AREX Cargo Services"></div>
+  <div class="logo" id="logoHome" role="button" tabindex="0" title="Accueil" style="cursor:pointer"><img src="assets/logo.jpg" alt="AREX Cargo Services"></div>
   <div><h1>Dossiers transit</h1><p>Export aérien · AREX Réunion</p></div>
   <div class="sp"></div>
   <span id="sync">Connexion…</span>
+  <button class="ghost" id="bHome" style="color:#fff">Accueil</button>
   <button class="pri" id="bNew">+ Nouveau dossier</button>
   <span id="who"></span><button class="ghost hidden" id="bAdmin" style="color:#fff">Paramètres</button><button class="ghost" id="bOut" style="color:#fff">Déconnexion</button>
 </div></header>
@@ -104,6 +105,10 @@ main{max-width:1400px;margin:auto;padding:16px;display:grid;grid-template-column
 #work{display:grid;gap:16px}
 #welcome{padding:40px 24px;text-align:center}
 #welcome h2{font-size:30px;margin-bottom:10px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 26px;text-align:left}
+#stats button{display:block;text-align:left;border-radius:12px;padding:14px;min-height:84px}
+#stats b{display:block;font-size:30px;line-height:1.1;color:var(--blue)}#stats span{font-size:13px;color:var(--mute)}
+#stats .w b{color:var(--warn)}
 #welcome p{color:var(--mute);max-width:520px;margin:0 auto 18px}
 .flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;text-align:left}
 .flow{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);text-align:left;min-height:110px}
@@ -135,7 +140,8 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
   <div class="panel hidden" id="adm"><div class="bar"><div><h2>Paramètres · comptes</h2><small>Valide les comptes en attente et choisis les administrateurs.</small></div><div class="sp"></div><button type="button" id="admClose">Fermer</button></div>
    <div style="padding:8px 16px 16px" class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Statut</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="admRows"></tbody></table></div></div>
   <div class="panel" id="welcome">
-    <h2>Quel dossier ouvrir ?</h2>
+    <div id="stats"></div>
+    <h2 id="wTitle">Quel dossier ouvrir ?</h2>
     <p>Choisis un flux : les infos habituelles se remplissent seules. Complète ensuite la date, la LTA, le RCA, le poids et les sachets.</p>
     <div class="flows" id="flows"></div>
   </div>
@@ -287,6 +293,7 @@ function manque(d){
  return m;
 }
 function renderList(){
+ if(!cur)stats();
  const q=$('#q').value.trim().toLowerCase();
  const v=all.filter(d=>(filt==='tous'||(d.statut||'cours')===filt)&&(!q||[d.dossier,d.lta,d.client,d.destinataire,FLUX[d.flux]?.court].join(' ').toLowerCase().includes(q)))
   .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.cree||0)-(a.cree||0));
@@ -300,7 +307,15 @@ $('#rows').onclick=e=>{const b=e.target.closest('.row');if(b)open(b.dataset.id)}
 /* ---------- Création ---------- */
 $('#flows').innerHTML=Object.entries(FLUX).map(([k,f])=>`<button type="button" class="flow" data-k="${k}"><b>${esc(f.nom)}</b><span>${esc(f.info)}</span></button>`).join('');
 $('#flows').onclick=e=>{const b=e.target.closest('.flow');if(b)creer(b.dataset.k)};
-$('#bNew').onclick=()=>{cur=null;show();renderList();};
+function accueil(){cur=null;show();renderList();window.scrollTo({top:0})}
+$('#bNew').onclick=$('#bHome').onclick=$('#logoHome').onclick=accueil;
+$('#logoHome').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accueil()}};
+function stats(){
+ const c=all.filter(d=>(d.statut||'cours')==='cours'),m=c.filter(d=>manque(d).length),t=iso(new Date()),auj=all.filter(d=>d.date===t),env=all.filter(d=>d.statut==='envoye');
+ $('#stats').innerHTML=[['cours',c.length,'Dossiers en cours',''],['cours',m.length,'À compléter',m.length?'w':''],['tous',auj.length,'Départs aujourd’hui',''],['envoye',env.length,'Envoyés','']]
+  .map(([f,n,l,k])=>`<button type="button" class="${k}" data-f="${f}"><b>${n}</b><span>${l}</span></button>`).join('');
+}
+$('#stats').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;for(const x of $('#chips').children)x.setAttribute('aria-pressed',x.dataset.k===filt);renderList()};
 
 function creer(k){
  const f=FLUX[k],t=new Date();

@@ -70,3 +70,10 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.profiles;
 exception when duplicate_object then null; end $$;
+
+-- 4. Fonctions : la création de profil ne s'appelle pas depuis l'API ; les tests de droits seulement par un compte connecté
+revoke execute on function public.nouveau_profil() from public, anon, authenticated;
+revoke execute on function public.is_admin() from public, anon;
+revoke execute on function public.is_approved() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_approved() to authenticated;

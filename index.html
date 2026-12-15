@@ -138,6 +138,8 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 #adm th{color:var(--mute);font-weight:600}#adm .b{display:flex;gap:6px;flex-wrap:wrap}#adm .b button{min-height:34px;padding:4px 10px;font-size:13px}
 #plan .bar button{min-height:38px}
 #pAdd{padding:0 16px}
+#pFiles{padding:12px 16px;border-top:1px solid var(--line)}.pf-h{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#pList{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pfi{display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px;font-size:14px}.pfi button{min-height:32px;padding:3px 10px;font-size:13px}
 .day{border-top:1px solid var(--line);padding:12px 16px}
 .day h3{font-size:15px;margin-bottom:8px}.day.today h3{color:var(--blue)}
 .vol{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
@@ -165,6 +167,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
     <div><label for="v_cie">Compagnie</label><input id="v_cie" placeholder="AIR AUSTRAL"></div>
     <div><label for="v_notes">Notes</label><input id="v_notes"></div>
    </div><div style="display:flex;gap:8px;padding-bottom:12px"><button class="pri" type="submit">Enregistrer le vol</button><button type="button" id="pAddCancel">Annuler</button></div></form>
+   <div id="pFiles"><div class="pf-h"><b>Plannings de la semaine</b><label class="file" for="pFile">+ Ajouter un PDF, Excel ou image</label><input id="pFile" type="file" accept=".pdf,.xlsx,.xls,.ods,.png,.jpg,.jpeg" class="hidden" multiple></div><div id="pList"></div></div>
    <div id="pDays"></div>
   </div>
   <div class="panel" id="welcome">
@@ -601,7 +604,28 @@ async function pdf(tabs){
 let vols=[],wk=null;
 const lundi=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const FLUXVOL={UU975:'necker',UU276:'biomnis'};
+const wkey=()=>'semaine-'+iso(wk);
+const SAFE=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._ -]/g,'').replace(/\s+/g,'_')||'planning';
+async function chargerFichiers(){
+ if(!sb)return;const{data,error}=await sb.storage.from('plannings').list(wkey(),{sortBy:{column:'created_at',order:'desc'}});
+ if(error){$('#pList').textContent='Fichiers illisibles : '+error.message;return}
+ const fs=(data||[]).filter(f=>f.name&&!f.name.startsWith('.'));
+ $('#pList').innerHTML=fs.length?fs.map(f=>`<span class="pfi">${esc(f.name.replace(/^\d+_/,''))}<button type="button" data-voir="${esc(f.name)}">Ouvrir</button><button type="button" class="ghost" data-supf="${esc(f.name)}" style="color:var(--warn)">✕</button></span>`).join(''):'<span class="vide">Aucun fichier pour cette semaine.</span>';
+}
+$('#pFile').onchange=async e=>{
+ const fs=[...e.target.files];e.target.value='';if(!fs.length)return;toast('Envoi en cours…');
+ for(const f of fs){const{error}=await sb.storage.from('plannings').upload(`${wkey()}/${Date.now()}_${SAFE(f.name)}`,f,{contentType:f.type||undefined});
+  if(error){toast(f.name+' non envoyé : '+error.message);return}}
+ toast(fs.length>1?fs.length+' fichiers ajoutés':'Fichier ajouté');chargerFichiers();
+};
+$('#pList').onclick=async e=>{
+ const v=e.target.closest('[data-voir]');if(v){const w=window.open('about:blank','_blank');const{data,error}=await sb.storage.from('plannings').createSignedUrl(`${wkey()}/${v.dataset.voir}`,600);
+  if(error||!data?.signedUrl){w&&w.close();toast('Ouverture impossible');return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
+ const d=e.target.closest('[data-supf]');if(d){if(!await ask('Supprimer ce fichier ?',d.dataset.supf.replace(/^\d+_/,'')))return;
+  const{error}=await sb.storage.from('plannings').remove([`${wkey()}/${d.dataset.supf}`]);if(error)toast('Refusé : '+error.message);chargerFichiers()}
+};
 async function chargerVols(){
+ chargerFichiers();
  if(!sb)return;const a=iso(wk),z=new Date(wk);z.setDate(z.getDate()+6);
  const{data,error}=await sb.from('vols').select('*').gte('date',a).lte('date',iso(z)).order('date').order('heure');
  if(error){toast('Planning illisible : '+error.message);return}

@@ -110,3 +110,12 @@ do $$ begin alter publication supabase_realtime add table public.vols; exception
 -- 7. Un n° de dossier ne peut exister qu'une fois
 create unique index if not exists dossiers_numero_unique on public.dossiers (upper(data ->> 'dossier'))
   where coalesce(data ->> 'dossier', '') <> '';
+
+-- 8. Fichiers de planning (PDF, Excel, images), rangés par semaine : semaine-AAAA-MM-JJ/…
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('plannings', 'plannings', false, 20971520,
+  array['application/pdf','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel','application/vnd.oasis.opendocument.spreadsheet','image/png','image/jpeg'])
+on conflict (id) do nothing;
+create policy "valide lit plannings" on storage.objects for select to authenticated using (bucket_id = 'plannings' and public.is_approved());
+create policy "valide ajoute plannings" on storage.objects for insert to authenticated with check (bucket_id = 'plannings' and public.is_approved());
+create policy "valide supprime plannings" on storage.objects for delete to authenticated using (bucket_id = 'plannings' and public.is_approved());

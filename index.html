@@ -124,6 +124,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 .filled input,.filled textarea{border-color:var(--ok);box-shadow:0 0 0 2px light-dark(#cdebd6,#1d3a27)}
 #mailbox textarea{min-height:110px}
 #mailmsg{font-size:13px;color:var(--mute);margin-top:6px}
+.file{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--ink);font-size:15px;margin:0}
 .hint{font-size:12px;color:var(--mute);margin-top:2px}
 </style>
 <style>
@@ -148,6 +149,14 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
         <button class="ghost" id="bDel" title="Supprimer le dossier">Supprimer</button>
       </div>
       <form id="form" autocomplete="off">
+        <fieldset id="mailbox"><legend>Lire un mail ou une LTA</legend>
+          <textarea id="mail" placeholder="Colle ici le mail de demande, la réponse avec la LTA, le texte d’une capture SIMAR…"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="pri" id="bLire">Lire et remplir</button>
+            <label class="file" for="mailFile">Ajouter un PDF ou un .txt</label><input id="mailFile" type="file" accept=".pdf,.txt,.eml,text/plain,application/pdf" class="hidden">
+          </div>
+          <div id="mailmsg" role="status"></div>
+        </fieldset>
         <fieldset><legend>Dossier</legend><div class="g">
           <div data-f="dossier"><label for="f_dossier">N° dossier</label><input id="f_dossier" placeholder="ND2026440"></div>
           <div data-f="client"><label for="f_client">Client</label><input id="f_client"></div>
@@ -227,6 +236,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="config.js"></script>
 <script>
 {
@@ -304,7 +314,7 @@ function show(){
  $('#adm').classList.add('hidden');$('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
  if(!cur)return;fillForm();renderPrev();
 }
-function open(id){cur=all.find(d=>d.id===id)||null;$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
+function open(id){cur=all.find(d=>d.id===id)||null;if(!cur)return;$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
 function fillForm(skipFocused){
  for(const k of CHAMPS){const el=$('#f_'+k);if(!el||(skipFocused&&el===document.activeElement))continue;el.value=cur[k]??''}
  $('#fStatut').value=cur.statut||'cours';
@@ -342,6 +352,61 @@ function save(now){
  $('#sync').textContent='Enregistrement…';
  if(now)go();else saveT=setTimeout(go,700);
 }
+
+/* ---------- Lecture d'un mail ou d'une LTA ---------- */
+const MOIS={JAN:1,FEB:2,FEV:2,MAR:3,APR:4,AVR:4,MAY:5,MAI:5,JUN:6,JUIN:6,JUL:7,JUIL:7,AUG:8,AOU:8,SEP:9,OCT:10,NOV:11,DEC:12};
+const isoD=(d,m,y)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+function lire(txt,flux){
+ const t=txt.replace(/\u00a0/g,' ').replace(/date de cr[ée]ation\s*:?\s*\d{1,2}\/\d{1,2}\/\d{4}(\s+\d{1,2}:\d{2})?/gi,''),r={},notes=[];
+ let m;
+ if(m=t.match(/\bND\s?(\d{7})\b/i))r.dossier='ND'+m[1];
+ const ltas=[...new Set([...t.matchAll(/\b(\d{3})[\s\-\/]*(\d{4})\s?(\d{4})\b/g)].map(x=>x[1]+x[2]+x[3]))].sort((x,y)=>(y.startsWith('760')?1:0)-(x.startsWith('760')?1:0));
+ if(ltas.length){const x=ltas[0];r.lta=x.slice(0,3)+' / '+x.slice(3,7)+' '+x.slice(7)}
+ if(ltas.length>1)notes.push('Plusieurs n° de LTA dans le texte : '+ltas.map(x=>x.slice(0,3)+' / '+x.slice(3,7)+' '+x.slice(7)).join(', ')+'. J’ai pris le premier : vérifie.');
+ if(m=t.match(/RCA\s*:?\s*0*(\d{5,12})/i))r.rca=m[1].padStart(9,'0');
+ if(m=t.match(/\b(UU|AF|TX|SS|MK|EK|QR|ET)\s?(\d{3,4})\b/))r.vol=m[1].toUpperCase()+m[2];
+ if(m=t.match(/(?:\bvol\b|\b(?:UU|AF|TX|SS|MK)\s?\d{3,4})[^\n]{0,60}?\b([01]?\d|2[0-3])\s?[hH:]\s?([0-5]\d)\b/i))r.heure=m[1]+'h'+m[2];
+ // date du vol / de l'enlèvement
+ const dpat=/(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+ let dm=t.match(/date d.?enl[eè]vement\s*:?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i)||t.match(/(?:vol|exp[ée]dier|d[ée]part)[^\n]{0,60}?(\d{1,2})\/(\d{1,2})\/(\d{4})/i)||t.match(dpat);
+ if(dm)r.date=isoD(dm[1],dm[2],dm[3]);
+ else if(m=t.match(/\b(?:UU|AF|TX)\d{3,4}\s+(\d{1,2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/i)){r.date=isoD(m[1],MOIS[m[2].toUpperCase()],new Date().getFullYear())}
+ // poids
+ const lta=t.match(/\b(\d+)\s+(\d+[.,]\d{2})\s+K\s+[A-Z]\s+\d{4}\s+(\d+[.,]\d{2})/);
+ if(lta){r.colis=lta[1];const brut=num(lta[2]),tax=num(lta[3]);
+  if(flux==='necker'){r.poids=String(Math.round(tax));notes.push(`LTA : poids brut ${f2(brut)} kg, taxable ${f2(tax)} kg → ${r.poids} kg (taxable arrondi).`)}else r.poids=String(brut).replace('.',',')}
+ else if(m=t.match(/(\d+(?:[.,]\d+)?)\s?KG\b/i)||t.match(/\bPoids(?:\s*\(kg\))?\s*:?\s*(\d+(?:[.,]\d+)?)/i))r.poids=m[1].replace('.',',');
+ if(!lta&&(m=t.match(/\bQt[ée]\.?\s*:?\s*(\d+)/i)))r.colis=m[1];
+ if(flux!=='biomnis'&&(m=t.match(/dont\s+(\d+(?:[.,]\d+)?)\s?KG\s+(?:de\s+)?(dry ice|carboglace|glace s[eè]che)/i)))r.nature2=`(DONT ${m[1]} KG DRY ICE)`;
+ if(!r.colis&&(m=t.match(/(\d+)\s+colis/i)||t.match(/\((\d+)PC/i)))r.colis=m[1];
+ else if(!r.colis&&/\bun colis\b/i.test(t))r.colis='1';
+ const sach=[...new Set(t.match(/\b\d{2}S\d{5}\b/g)||[])];
+ if(sach.length)r.obs=sach.map(x=>'sachet n° '+x).join('\n');
+ return{r,notes};
+}
+async function texteFichier(f){
+ if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
+  if(!window.pdfjsLib)throw new Error('lecteur PDF non chargé');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+  for(let i=1;i<=Math.min(pdf.numPages,3);i++){const c=await (await pdf.getPage(i)).getTextContent();out+=c.items.map(x=>x.str).join(' ')+'\n'}
+  return out;
+ }
+ return f.text();
+}
+$('#mailFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#mailmsg').textContent='Lecture de '+f.name+'…';
+ try{$('#mail').value=($('#mail').value?$('#mail').value+'\n\n':'')+await texteFichier(f);$('#mailmsg').textContent=f.name+' ajouté. Clique sur « Lire et remplir ».'}catch(err){$('#mailmsg').textContent='Fichier illisible ('+err.message+').'}
+ e.target.value=''};
+$('#bLire').onclick=()=>{
+ const txt=$('#mail').value.trim();if(!txt){$('#mailmsg').textContent='Colle d’abord un texte ou ajoute un fichier.';return}
+ const{r,notes}=lire(txt,cur.flux);const done=[],chg=[];
+ const lab={dossier:'n° dossier',date:'date',vol:'vol',heure:'heure',lta:'LTA',rca:'RCA',colis:'colis',poids:'poids',nature2:'dry ice',obs:'sachets'};
+ const aff=(k,v)=>k==='date'?fr(pd(v)):String(v).replace(/\n/g,', ');
+ for(const[k,v]of Object.entries(r)){if(!String(v).trim())continue;if(cur[k]&&String(cur[k])!==String(v))chg.push(`${lab[k]||k} : ${aff(k,cur[k])} → ${aff(k,v)}`);cur[k]=v;done.push(k)}
+ fillForm();for(const k of done)$(`[data-f="${k}"]`)?.classList.add('filled');
+ $('#mailmsg').textContent=(done.length?'Rempli (en vert) : '+done.map(k=>lab[k]||k).join(', ')+'. Vérifie avant d’envoyer.':'Rien reconnu dans ce texte.')+(chg.length?' Remplacé : '+chg.join(' ; ')+'.':'')+(notes.length?' '+notes.join(' '):'');
+ renderPrev();renderList();save(true);
+};
 
 /* ---------- Documents ---------- */
 const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté']];

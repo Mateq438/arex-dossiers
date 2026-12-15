@@ -8,6 +8,10 @@ page de garde (PG), bon de livraison (BL), facture proforma, fiche SIMAR et rapp
 - **Documents** : les fonds de page `assets/*.jpg` viennent des modèles AREX ; les infos du dossier sont posées dessus, puis exportées en PDF (jsPDF).
 - **Hébergement** : GitHub Pages, branche `main`, dossier racine.
 
+## Lire un mail ou une LTA
+
+Dans un dossier, « Lire et remplir » repère dans le texte collé (ou dans un PDF/.txt ajouté) : n° de dossier, date du vol, vol et heure, LTA, RCA, colis, poids, dry ice et n° de sachets. Tout se fait dans le navigateur, sans service extérieur. Les champs remplis passent en vert.
+
 ## Configuration
 
 `config.js` contient l'URL du projet Supabase et sa clé publique `anon`.

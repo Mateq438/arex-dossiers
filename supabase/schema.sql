@@ -119,3 +119,6 @@ on conflict (id) do nothing;
 create policy "valide lit plannings" on storage.objects for select to authenticated using (bucket_id = 'plannings' and public.is_approved());
 create policy "valide ajoute plannings" on storage.objects for insert to authenticated with check (bucket_id = 'plannings' and public.is_approved());
 create policy "valide supprime plannings" on storage.objects for delete to authenticated using (bucket_id = 'plannings' and public.is_approved());
+
+-- 9. Sauvegardes : copie complète chaque dimanche 23h (Réunion), 26 gardées ; restauration d'un dossier par un admin
+-- (voir migration « sauvegardes_hebdo » : table sauvegardes, fonctions faire_sauvegarde() et restaurer_dossier(), tâche pg_cron « sauvegarde-hebdo »)

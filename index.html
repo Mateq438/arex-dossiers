@@ -143,6 +143,9 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 .day{border-top:1px solid var(--line);padding:12px 16px}
 .day h3{font-size:15px;margin-bottom:8px}.day.today h3{color:var(--blue)}
 .vol{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.vol.cdg{background:#fff6bf;border-color:#f2d22e;color:#1d1a05}.vol.dza{background:#efe2fb;border-color:#a56ad8;color:#1f0f2e}
+.vol.cdg .n,.vol.dza .n{color:#4b4b4b}
+.leg{display:flex;gap:12px;font-size:13px;color:var(--mute);padding:8px 16px 0}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .vol .h{font-weight:700;font-size:16px}.vol .n{font-size:13px;color:var(--mute)}
 .ds{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .chip{min-height:30px;padding:2px 10px;font-size:13px;border-radius:99px;background:var(--blue2);border-color:transparent;color:var(--blue);font-weight:600}
@@ -153,8 +156,11 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 .hist ul{margin:0;padding:0}.hist .q{color:var(--mute);font-size:13px}.hist .c{margin-top:4px;font-size:13px}
 </style>
 <section id="work">
-  <div class="panel hidden" id="adm"><div class="bar"><div><h2>Paramètres · comptes</h2><small>Valide les comptes en attente et choisis les administrateurs.</small></div><div class="sp"></div><button type="button" id="admClose">Fermer</button></div>
-   <div style="padding:8px 16px 16px" class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Statut</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="admRows"></tbody></table></div></div>
+  <div class="panel hidden" id="adm"><div class="bar"><div><h2>Paramètres</h2><small>Comptes, administrateurs et sauvegardes.</small></div><div class="sp"></div><button type="button" id="admClose">Fermer</button></div>
+   <div style="padding:8px 16px 16px" class="scroll"><h3 style="font-size:17px;margin:6px 0 4px">Comptes</h3><table class="stack"><thead><tr><th>E-mail</th><th>Statut</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="admRows"></tbody></table>
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:26px 0 4px"><h3 style="font-size:17px;margin:0">Sauvegardes</h3><span class="vide">Automatique chaque dimanche à 23h · 26 dernières gardées</span><div style="flex:1"></div><button type="button" class="pri" id="bSave">Sauvegarder maintenant</button></div>
+   <table class="stack"><thead><tr><th>Date</th><th>Origine</th><th>Dossiers</th><th>Vols</th><th>Actions</th></tr></thead><tbody id="savRows"></tbody></table>
+   <div id="restBox"></div></div></div>
   <div class="panel hidden" id="plan">
    <div class="bar"><div><h2>Planning des vols</h2><small id="pWeek"></small></div><div class="sp"></div>
     <button type="button" id="pPrev" aria-label="Semaine précédente">←</button><button type="button" id="pToday">Cette semaine</button><button type="button" id="pNext" aria-label="Semaine suivante">→</button>
@@ -275,6 +281,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script>
 {
@@ -640,14 +647,15 @@ function renderPlan(){
   html+=`<div class="day${k===t?' today':''}"><h3>${esc(lab[0].toUpperCase()+lab.slice(1))}${k===t?' · aujourd’hui':''}</h3>`;
   if(!vs.length&&!ds.length)html+='<div class="vide">Aucun vol</div>';
   for(const v of vs){const lies=ds.filter(x=>String(x.vol||'').replace(/\s/g,'').toUpperCase()===String(v.vol).replace(/\s/g,'').toUpperCase());lies.forEach(x=>pris.add(x.id));
-   html+=`<div class="vol"><div class="h">${esc(v.heure||'')}</div><div><b>${esc(v.vol)}</b> ${esc(v.trajet||'')} <span class="n">${esc(v.compagnie||'')}${v.notes?' · '+esc(v.notes):''}</span>
+   const dest=/CDG/i.test(v.trajet||'')?' cdg':/DZA/i.test(v.trajet||'')?' dza':'';
+   html+=`<div class="vol${dest}"><div class="h">${esc(v.heure||'')}</div><div><b>${esc(v.vol)}</b> ${esc(v.trajet||'')} <span class="n">${esc(v.compagnie||'')}${v.notes?' · '+esc(v.notes):''}</span>
     <div class="ds">${lies.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.client||'')}</button>`).join('')||'<span class="n">Aucun dossier sur ce vol</span>'}</div></div>
     <div class="act"><button type="button" data-new="${esc(v.id)}">+ Dossier</button><button type="button" class="ghost" data-delv="${esc(v.id)}" style="color:var(--warn)">Retirer</button></div></div>`}
   const autres=ds.filter(x=>!pris.has(x.id));
   if(autres.length)html+=`<div class="ds"><span class="n">Dossiers sans vol au planning :</span>${autres.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.vol||'')} ${esc(x.client||'')}</button>`).join('')}</div>`;
   html+='</div>';
  }
- $('#pDays').innerHTML=html;
+ $('#pDays').innerHTML='<div class="leg"><span><i style="background:#f2d22e"></i>Paris CDG</span><span><i style="background:#a56ad8"></i>Mayotte DZA</span></div>'+html;
 }
 function planning(){flushHist();cur=null;renderList();if(!wk)wk=lundi(new Date());
  $('#adm').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#plan').classList.remove('hidden');renderPlan();chargerVols();window.scrollTo({top:0})}
@@ -714,7 +722,33 @@ async function loadAdmin(){
   ${c.role==='admin'?`<button type="button" data-a="user" data-id="${esc(c.id)}">Retirer admin</button>`:`<button type="button" data-a="admin" data-id="${esc(c.id)}">Rendre admin</button>`}
   <button type="button" class="ghost" data-a="del" data-id="${esc(c.id)}" style="color:var(--warn)">Supprimer</button>`}</div></td></tr>`}).join('');
 }
-$('#bAdmin').onclick=()=>{flushHist();cur=null;renderList();$('#plan').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');loadAdmin()};
+async function loadSaves(){
+ const{data,error}=await sb.from('sauvegardes').select('id,created_at,origine,nb_dossiers,nb_vols').order('created_at',{ascending:false});
+ if(error){$('#savRows').innerHTML=`<tr><td>${esc(error.message)}</td></tr>`;return}
+ const dt=s=>{const x=new Date(s);return fr(x)+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
+ $('#savRows').innerHTML=data.length?data.map(v=>`<tr><td>${esc(dt(v.created_at))}</td><td>${v.origine==='auto'?'Automatique':'Manuelle'}</td><td>${v.nb_dossiers}</td><td>${v.nb_vols}</td><td><div class="b"><button type="button" data-dl="${v.id}">Télécharger (Excel)</button><button type="button" data-rest="${v.id}">Dossiers supprimés</button></div></td></tr>`).join(''):'<tr><td class="vide">Aucune sauvegarde pour l’instant.</td></tr>';
+}
+$('#bSave').onclick=async()=>{const{error}=await sb.rpc('faire_sauvegarde',{p_origine:'manuelle'});if(error)toast('Sauvegarde refusée : '+error.message);else{toast('Sauvegarde faite');loadSaves()}};
+$('#savRows').onclick=async e=>{
+ const d=e.target.closest('[data-dl]');
+ if(d){const{data,error}=await sb.from('sauvegardes').select('*').eq('id',d.dataset.dl).single();if(error){toast(error.message);return}
+  if(!window.XLSX){toast('Outil Excel non chargé, recharge la page');return}
+  const wb=XLSX.utils.book_new();const cols=['dossier','statut','client','flux','date','vol','heure','trajet','lta','rca','hawb','expediteur','destinataire','fournisseur','colis','poids','volume','nature','nature2','hs','obs','bl_adr','bl_ct','bl_ins','fdate'];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data.dossiers.map(r=>{const o={id:r.id};for(const c of cols)o[c]=c==='statut'?r.statut:(r.data||{})[c]??'';return o})),'Dossiers');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data.vols.map(({id,created_at,...v})=>v)),'Vols');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data.profils),'Comptes');
+  XLSX.writeFile(wb,'Sauvegarde AREX '+fr(new Date(data.created_at)).replace(/\//g,'-')+'.xlsx');return}
+ const r=e.target.closest('[data-rest]');
+ if(r){const{data,error}=await sb.from('sauvegardes').select('id,created_at,dossiers').eq('id',r.dataset.rest).single();if(error){toast(error.message);return}
+  const ids=new Set(all.map(x=>x.id));const miss=data.dossiers.filter(x=>!ids.has(x.id));
+  $('#restBox').innerHTML=`<h3 style="font-size:16px;margin:18px 0 6px">Dossiers absents aujourd’hui (sauvegarde du ${esc(fr(new Date(data.created_at)))})</h3>`+(miss.length?miss.map(x=>`<div class="b" style="align-items:center;margin-bottom:6px"><span>${esc(x.data?.dossier||'sans n°')} · ${esc(x.data?.client||'')} · ${esc(fr(pd(x.data?.date)))}</span><button type="button" class="pri" data-restore="${esc(x.id)}" data-sav="${data.id}">Restaurer</button></div>`).join(''):'<p class="vide">Aucun dossier supprimé depuis cette sauvegarde.</p>')}
+};
+$('#restBox').onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b)return;
+ const{error}=await sb.rpc('restaurer_dossier',{p_sauvegarde:+b.dataset.sav,p_dossier:b.dataset.restore});
+ if(error){toast('Restauration refusée : '+error.message);return}
+ const{data}=await sb.from('dossiers').select('id,data,statut').eq('id',b.dataset.restore).single();if(data&&!all.find(x=>x.id===data.id))all.push({...data.data,id:data.id,statut:data.statut});
+ toast('Dossier restauré');b.closest('div').remove();renderList()};
+$('#bAdmin').onclick=()=>{flushHist();cur=null;renderList();$('#plan').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');$('#restBox').innerHTML='';loadAdmin();loadSaves()};
 $('#admClose').onclick=()=>{show()};
 $('#admRows').onclick=async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const c=comptes.find(x=>x.id===b.dataset.id);if(!c)return;

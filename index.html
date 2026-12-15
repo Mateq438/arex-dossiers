@@ -135,6 +135,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 #mailmsg{font-size:13px;color:var(--mute);margin-top:6px}
 .file{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--ink);font-size:15px;margin:0}
 .hint{font-size:12px;color:var(--mute);margin-top:2px}
+#finBar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 16px 0;padding:12px 14px;border-radius:10px;background:light-dark(#e6f4ea,#173222);color:var(--ok);font-size:15px}#finBar span{display:block;font-size:13px;opacity:.85;color:var(--ink)}#finBar.edit{background:light-dark(#fff4d6,#3a3215);color:light-dark(#7a5a00,#ffd36b)}
 </style>
 <style>
 #adm h2{font-size:24px}#adm table{width:100%;border-collapse:collapse}#adm td,#adm th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
@@ -203,10 +204,12 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
       <div class="bar">
         <div><h2 id="eTitle"></h2><small id="eSub"></small></div>
         <div class="sp"></div>
-        <select id="fStatut" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="envoye">Envoyé</option><option value="clos">Clôturé</option></select>
+        <select id="fStatut" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="envoye">Envoyé</option><option value="clos">Terminé</option></select>
+        <button type="button" class="pri edit-only" id="bFin">✔ Terminer le dossier</button>
         <button type="button" class="edit-only" id="bDup" title="Copier ce dossier pour un nouvel envoi">Dupliquer</button>
         <button class="ghost edit-only" id="bDel" title="Supprimer le dossier">Supprimer</button>
       </div>
+      <div id="finBar" class="hidden"><div><b>✔ Dossier terminé</b><span id="finInfo"></span></div><button type="button" class="edit-only" id="bEditFin">Modifier le dossier</button></div>
       <form id="form" autocomplete="off">
         <fieldset id="mailbox" class="edit-only"><legend>Lire un mail ou une LTA</legend>
           <textarea id="mail" placeholder="Colle ici le mail de demande, la réponse avec la LTA, le texte d’une capture SIMAR…"></textarea>
@@ -336,7 +339,7 @@ let sb=null,me=null,ready=false;
 let all=[],cur=null,tab='pg',filt='cours',saveT=null,local=false;
 
 /* ---------- Liste ---------- */
-const FILTRES=[['cours','En cours'],['envoye','Envoyés'],['clos','Clôturés'],['tous','Tous']];
+const FILTRES=[['cours','En cours'],['envoye','Envoyés'],['clos','Terminés'],['tous','Tous']];
 $('#chips').innerHTML=FILTRES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===filt}">${l}</button>`).join('');
 $('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.k;for(const x of $('#chips').children)x.setAttribute('aria-pressed',x===b);renderList()};
 $('#q').oninput=()=>renderList();
@@ -353,7 +356,7 @@ function renderList(){
   .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.cree||0)-(a.cree||0));
  $('#rows').innerHTML=v.length?v.map(d=>{const m=manque(d).length;const st=d.statut||'cours';
   return `<button type="button" class="row" data-id="${esc(d.id)}" aria-current="${cur&&cur.id===d.id}"><b>${esc(d.dossier||'Sans n°')}</b> · ${esc(d.client||FLUX[d.flux]?.court||'')}
-  <div class="m"><span>${esc(fr(pd(d.date))||'date ?')} · ${esc(d.trajet||'')}</span>${st!=='cours'?`<span class="tag t-done">${st==='envoye'?'Envoyé':'Clôturé'}</span>`:m?`<span class="tag t-warn">${m} à compléter</span>`:'<span class="tag t-ok">Complet</span>'}</div></button>`}).join('')
+  <div class="m"><span>${esc(fr(pd(d.date))||'date ?')} · ${esc(d.trajet||'')}</span>${st!=='cours'?(st==='clos'?'<span class="tag t-ok">✔ Terminé</span>':'<span class="tag t-done">Envoyé</span>'):m?`<span class="tag t-warn">${m} à compléter</span>`:'<span class="tag t-ok">Complet</span>'}</div></button>`}).join('')
   :`<div id="empty">${all.length?'Aucun dossier ici.':'Aucun dossier pour l’instant.<br>Clique sur « Nouveau dossier ».'}</div>`;
 }
 $('#rows').onclick=e=>{const b=e.target.closest('.row');if(b)open(b.dataset.id)};
@@ -401,7 +404,13 @@ function open(id){const n=all.find(d=>d.id===id);if(!n)return;if(cur&&cur!==n)fl
 function fillForm(skipFocused){
  for(const k of CHAMPS){const el=$('#f_'+k);if(!el||(skipFocused&&el===document.activeElement))continue;el.value=cur[k]??''}
  $('#fStatut').value=cur.statut||'cours';
- for(const el of $('#form').querySelectorAll('input,select,textarea'))el.disabled=RO||el.id==='f_fnum';$('#fStatut').disabled=RO;
+ const fini=(cur.statut||'cours')==='clos',lock=RO||(fini&&!unlocked.has(cur.id));
+ for(const el of $('#form').querySelectorAll('input,select,textarea'))el.disabled=lock||el.id==='f_fnum';$('#fStatut').disabled=RO;
+ $('#finBar').classList.toggle('hidden',!fini);$('#finBar').classList.toggle('edit',fini&&!lock);
+ $('#finInfo').textContent=fini?(lock?`Le ${cur.termine_le?fr(new Date(cur.termine_le)):'—'}${cur.termine_par?' par '+cur.termine_par:''}. Les champs sont verrouillés.`:'Modification en cours : le dossier reste terminé. Pense à vérifier avant de fermer.'):'';
+ $('#bEditFin').textContent=lock?'Modifier le dossier':'Verrouiller à nouveau';
+ $('#bFin').classList.toggle('hidden',fini);
+ $('#mailbox').classList.toggle('hidden',lock);
  $('#eTitle').textContent=cur.dossier||'Nouveau dossier';
  $('#eSub').textContent=FLUX[cur.flux]?.nom||'';
  $('#f_fnum').value=cur.fdate?cur.fdate.split('-').reverse().join(''):'';
@@ -431,7 +440,18 @@ function controles(d){
  if(d.lta){const x=all.find(o=>o!==d&&o.lta&&o.lta.replace(/\D/g,'')===d.lta.replace(/\D/g,''));if(x)b.push(`Même LTA que le dossier ${x.dossier||'sans n°'}`)}
  return{b,w};
 }
+const unlocked=new Set();
+async function terminer(){
+ const{b,w}=controles(cur);
+ if(b.length||w.length){if(!await ask(b.length?'Dossier incomplet':'À vérifier avant de terminer',[...b.map(x=>'✖ '+x),...w.map(x=>'⚠ '+x)].join('\n')+'\n\nTerminer quand même ?'))return false}
+ else if(!await ask('Terminer ce dossier ?',`${cur.dossier||'Ce dossier'} passera en « Terminé » et ses champs seront verrouillés. Tu pourras toujours le modifier ensuite.`))return false;
+ const old=cur.statut||'cours';flushHist();cur.statut='clos';cur.termine_le=new Date().toISOString();cur.termine_par=prof?.nom||me?.email||'';unlocked.delete(cur.id);
+ save(true);hist(cur,'statut',{de:old,a:'clos'});fillForm();renderList();toast(`${cur.dossier||'Dossier'} terminé ✔`);return true;
+}
+$('#bFin').onclick=()=>terminer();
+$('#bEditFin').onclick=()=>{if(unlocked.has(cur.id)){flushHist();unlocked.delete(cur.id)}else unlocked.add(cur.id);fillForm()};
 $('#fStatut').onchange=async e=>{
+ if(e.target.value==='clos'){e.target.value=cur.statut||'cours';await terminer();$('#fStatut').value=cur.statut||'cours';return}
  const v=e.target.value,old=cur.statut||'cours';
  if(v==='envoye'){const{b,w}=controles(cur);
   if(b.length||w.length){const ok=await ask(b.length?'Dossier pas prêt à envoyer':'À vérifier avant d’envoyer',[...b.map(x=>'✖ '+x),...w.map(x=>'⚠ '+x)].join('\n')+'\n\nPasser quand même en « Envoyé » ?');
@@ -462,7 +482,7 @@ async function renderHist(){
  if(!data.length){box.innerHTML='<p class="vide">Aucune modification enregistrée pour l’instant.</p>';return}
  const dt=s=>{const x=new Date(s);return fr(x)+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
  const val=(k,v)=>k==='date'||k==='fdate'?fr(pd(v))||'vide':String(v||'vide').replace(/\n/g,' · ');
- const st={cours:'En cours',envoye:'Envoyé',clos:'Clôturé'};
+ const st={cours:'En cours',envoye:'Envoyé',clos:'Terminé'};
  box.innerHTML='<ul>'+data.map(h=>{let c='';
   if(h.action==='modification')c=Object.entries(h.details?.champs||{}).map(([k,[a,b]])=>`<div><b>${esc(LAB[k]||k)}</b> : ${esc(val(k,a))} → ${esc(val(k,b))}</div>`).join('');
   if(h.action==='statut')c=`<div>Statut : ${esc(st[h.details?.de]||h.details?.de)} → <b>${esc(st[h.details?.a]||h.details?.a)}</b></div>`;

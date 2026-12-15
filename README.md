@@ -3,7 +3,7 @@
 Site interne d'AREX Réunion pour préparer les dossiers d'export aérien :
 page de garde (PG), bon de livraison (BL), facture proforma, fiche SIMAR et rappel du bon de sûreté.
 
-- **Connexion** : comptes e-mail réservés aux adresses `@arex.re` (Supabase Auth).
+- **Connexion** : comptes e-mail (Supabase Auth). Les adresses `@arex.re` sont validées d'office ; les autres attendent qu'un administrateur les valide dans **Paramètres**. Le premier compte créé devient administrateur.
 - **Base de données** : table `dossiers` dans Supabase, protégée par des règles RLS (`supabase/schema.sql`).
 - **Documents** : les fonds de page `assets/*.jpg` viennent des modèles AREX ; les infos du dossier sont posées dessus, puis exportées en PDF (jsPDF).
 - **Hébergement** : GitHub Pages, branche `main`, dossier racine.

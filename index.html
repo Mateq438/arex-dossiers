@@ -47,6 +47,8 @@ h1,h2,h3{line-height:1.1;margin:0}
   <div id="aMsg" role="status"></div>
  </form>
  <div id="aLinks"></div>
+ <div id="pending" class="hidden" style="text-align:center"><p style="margin:0 0 14px">Ton compte <b id="pEmail"></b> est <b>en attente de validation</b> par un administrateur AREX.</p><p class="sub">Tu pourras accéder aux dossiers dès qu’il aura été validé.</p>
+  <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="pri" id="pRetry">Vérifier à nouveau</button><button type="button" id="pOut">Déconnexion</button></div></div>
 </div></div>
 <div id="app" class="hidden">
 
@@ -67,7 +69,7 @@ header button.pri{background:#fff;color:var(--blue);border-color:#fff}
   <div class="sp"></div>
   <span id="sync">Connexion…</span>
   <button class="pri" id="bNew">+ Nouveau dossier</button>
-  <span id="who"></span><button class="ghost" id="bOut" style="color:#fff">Déconnexion</button>
+  <span id="who"></span><button class="ghost hidden" id="bAdmin" style="color:#fff">Paramètres</button><button class="ghost" id="bOut" style="color:#fff">Déconnexion</button>
 </div></header>
 
 <style>
@@ -124,7 +126,13 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 #mailmsg{font-size:13px;color:var(--mute);margin-top:6px}
 .hint{font-size:12px;color:var(--mute);margin-top:2px}
 </style>
+<style>
+#adm h2{font-size:24px}#adm table{width:100%;border-collapse:collapse}#adm td,#adm th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+#adm th{color:var(--mute);font-weight:600}#adm .b{display:flex;gap:6px;flex-wrap:wrap}#adm .b button{min-height:34px;padding:4px 10px;font-size:13px}
+</style>
 <section id="work">
+  <div class="panel hidden" id="adm"><div class="bar"><div><h2>Paramètres · comptes</h2><small>Valide les comptes en attente et choisis les administrateurs.</small></div><div class="sp"></div><button type="button" id="admClose">Fermer</button></div>
+   <div style="padding:8px 16px 16px" class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Statut</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="admRows"></tbody></table></div></div>
   <div class="panel" id="welcome">
     <h2>Quel dossier ouvrir ?</h2>
     <p>Choisis un flux : les infos habituelles se remplissent seules. Complète ensuite la date, la LTA, le RCA, le poids et les sachets.</p>
@@ -293,7 +301,7 @@ function creer(k){
 
 /* ---------- Édition ---------- */
 function show(){
- $('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
+ $('#adm').classList.add('hidden');$('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
  if(!cur)return;fillForm();renderPrev();
 }
 function open(id){cur=all.find(d=>d.id===id)||null;$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
@@ -434,13 +442,12 @@ function authView(mode){
  $('#aPw').closest('div').classList.toggle('hidden',mode==='reset');$('#aEmail').closest('div').classList.toggle('hidden',mode==='newpw');
  $('#aGo').textContent={login:'Se connecter',signup:'Créer mon compte',reset:'Envoyer le lien',newpw:'Enregistrer'}[mode];
  $('#aLinks').innerHTML=mode==='login'?'<button type="button" class="ghost" data-m="signup">Créer un compte</button><button type="button" class="ghost" data-m="reset">Mot de passe oublié ?</button>':'<button type="button" class="ghost" data-m="login">← Retour à la connexion</button>';
- $('#aMsg').textContent=mode==='signup'?'Réservé aux adresses '+DOM+'.':'';
+ $('#aMsg').textContent=mode==='signup'?'Les adresses '+DOM+' sont validées tout de suite. Les autres attendent la validation d’un administrateur.':'';
 }
 $('#aLinks').onclick=e=>{const b=e.target.closest('[data-m]');if(b)authView(b.dataset.m)};
 $('#aForm').onsubmit=async e=>{
  e.preventDefault();if(!sb)return;const m=$('#aMode').value,em=$('#aEmail').value.trim().toLowerCase(),pw=$('#aPw').value,msg=$('#aMsg');
  msg.textContent='…';let r;
- if(m!=='newpw'&&!em.endsWith(DOM)){msg.textContent='Seules les adresses '+DOM+' sont acceptées.';return}
  if(m==='login')r=await sb.auth.signInWithPassword({email:em,password:pw});
  if(m==='signup'){if(pw.length<8){msg.textContent='Mot de passe : 8 caractères minimum.';return}
   r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
@@ -449,11 +456,43 @@ $('#aForm').onsubmit=async e=>{
  if(m==='newpw'){if(pw.length<8){msg.textContent='Mot de passe : 8 caractères minimum.';return}r=await sb.auth.updateUser({password:pw});if(!r.error){toast('Mot de passe changé');enter(r.data.user);return}}
  if(r?.error)msg.textContent=({'Invalid login credentials':'E-mail ou mot de passe incorrect.','Email not confirmed':'Confirme d’abord ton adresse avec le mail reçu.','User already registered':'Ce compte existe déjà.'})[r.error.message]||r.error.message;
 };
-$('#bOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('#bOut').onclick=$('#pOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('#pRetry').onclick=()=>me&&enter(me);
+/* ---------- Paramètres (admin) ---------- */
+let comptes=[];
+async function loadAdmin(){
+ const{data,error}=await sb.from('profiles').select('id,email,role,approved,created_at').order('created_at');
+ if(error){toast('Comptes illisibles : '+error.message);return}
+ comptes=data;
+ $('#admRows').innerHTML=comptes.map(c=>{const moi=c.id===me.id;return `<tr><td>${esc(c.email)}${moi?' <span class="tag t-done">toi</span>':''}</td>
+  <td>${c.approved?'<span class="tag t-ok">Validé</span>':'<span class="tag t-warn">En attente</span>'}</td><td>${c.role==='admin'?'Administrateur':'Utilisateur'}</td><td>${esc(fr(new Date(c.created_at)))}</td>
+  <td><div class="b">${moi?'':`${c.approved?`<button type="button" data-a="off" data-id="${esc(c.id)}">Retirer l’accès</button>`:`<button type="button" class="pri" data-a="on" data-id="${esc(c.id)}">Valider</button>`}
+  ${c.role==='admin'?`<button type="button" data-a="user" data-id="${esc(c.id)}">Retirer admin</button>`:`<button type="button" data-a="admin" data-id="${esc(c.id)}">Rendre admin</button>`}
+  <button type="button" class="ghost" data-a="del" data-id="${esc(c.id)}" style="color:var(--warn)">Supprimer</button>`}</div></td></tr>`}).join('');
+}
+$('#bAdmin').onclick=()=>{cur=null;renderList();$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');loadAdmin()};
+$('#admClose').onclick=()=>{show()};
+$('#admRows').onclick=async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const c=comptes.find(x=>x.id===b.dataset.id);if(!c)return;
+ const a=b.dataset.a;let r;
+ if(a==='del'){if(!await ask('Supprimer ce compte ?',`${c.email} n’aura plus accès au site. Il pourra se réinscrire, mais devra être validé à nouveau.`))return;r=await sb.from('profiles').delete().eq('id',c.id)}
+ else if(a==='admin'&&!await ask('Rendre administrateur ?',`${c.email} pourra valider et supprimer des comptes.`))return;
+ else r=await sb.from('profiles').update(a==='on'?{approved:true}:a==='off'?{approved:false}:{role:a}).eq('id',c.id);
+ if(a==='admin')r=await sb.from('profiles').update({role:'admin',approved:true}).eq('id',c.id);
+ if(r?.error)toast('Refusé : '+r.error.message);else toast('Compte mis à jour');
+ loadAdmin();
+};
 
 let chan=null;
+let prof=null;
 async function enter(u){
- me=u;$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent=u.email;
+ me=u;
+ const{data:pr,error:pe}=await sb.from('profiles').select('id,email,role,approved').eq('id',u.id).maybeSingle();
+ prof=pr;
+ if(pe||!pr||!pr.approved){authView('login');$('#aForm').classList.add('hidden');$('#aLinks').classList.add('hidden');$('#aTitle').textContent='Compte en attente';$('#pending').classList.remove('hidden');$('#pEmail').textContent=u.email;return}
+ $('#pending').classList.add('hidden');$('#aForm').classList.remove('hidden');$('#aLinks').classList.remove('hidden');
+ $('#bAdmin').classList.toggle('hidden',pr.role!=='admin');
+ $('#auth').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent=u.email;
  if(ready)return;ready=true;
  $('#sync').textContent='Chargement…';
  const{data,error}=await sb.from('dossiers').select('id,data,statut');

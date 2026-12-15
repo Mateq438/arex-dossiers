@@ -288,7 +288,7 @@ function creer(k){
  const f=FLUX[k],t=new Date();
  const d={id:crypto.randomUUID(),flux:k,statut:'cours',cree:Date.now(),date:iso(t),fdate:'',obs:'',dossier:'',rca:'',lta:'',...f.d,checks:{}};
  all.push(d);cur=d;save(true);show();renderList();
- toast('Dossier créé : colle le mail ou complète les champs');
+ toast('Dossier créé : complète la date, la LTA, le RCA…');
 }
 
 /* ---------- Édition ---------- */
@@ -469,7 +469,7 @@ async function enter(u){
 }
 (async()=>{
  const C=window.AREX_CONFIG||{};
- if(!window.supabase||!C.url||C.url.includes('XXXX')){$('#aMsg').textContent='Le site n’est pas encore relié à la base de données.';authView('login');return}
+ if(!window.supabase||!C.url||C.url.includes('XXXX')){authView('login');$('#aMsg').textContent='Le site n’est pas encore relié à la base de données.';return}
  sb=supabase.createClient(C.url,C.anonKey);
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){authView('newpw');return}if(ses?.user&&ev!=='PASSWORD_RECOVERY')enter(ses.user)});
  const{data:{session}}=await sb.auth.getSession();

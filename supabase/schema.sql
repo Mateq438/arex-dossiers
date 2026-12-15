@@ -126,3 +126,6 @@ create policy "valide supprime plannings" on storage.objects for delete to authe
 -- 10. Équipe : nom, poste, dernière connexion ; rôles admin / user (Agent) / lecture (Lecture seule)
 -- (voir migration « equipe_roles_presence » : is_editor(), écriture des dossiers et vols réservée aux admins et agents,
 --  maj_mon_profil(nom), vu() ; la présence en ligne passe par Supabase Realtime, canal « equipe »)
+
+-- 11. Modèles de dossiers pré-remplis (proposés à l'accueil)
+-- (voir migration « modeles_dossiers » : table modeles(nom, info, base, data), lecture par les comptes validés, écriture par admins et agents)

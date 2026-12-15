@@ -117,7 +117,9 @@ main{max-width:1400px;margin:auto;padding:16px;display:grid;grid-template-column
 .flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;text-align:left}
 .flow{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);text-align:left;min-height:110px}
 .flow:hover{border-color:var(--blue)}
-.flow b{display:block;font-size:16px;color:var(--blue);margin-bottom:4px}.flow span{font-size:13px;color:var(--mute)}
+.flow b{display:block;font-size:16px;color:var(--blue);margin-bottom:4px}
+.flow.mod{display:flex;padding:0;border-style:dashed}.flow.mod .go{flex:1;border:0;background:transparent;text-align:left;padding:14px;min-height:110px}.flow.mod .x{align-self:flex-start;color:var(--mute);min-height:36px;padding:6px 10px}
+.flow.mod b::before{content:"★ ";color:#e0a100}.flow span{font-size:13px;color:var(--mute)}
 #ed{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:1250px){#ed{grid-template-columns:minmax(0,1fr)}}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -207,6 +209,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
         <select id="fStatut" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="envoye">Envoyé</option><option value="clos">Terminé</option></select>
         <button type="button" class="pri edit-only" id="bFin">✔ Terminer le dossier</button>
         <button type="button" class="edit-only" id="bDup" title="Copier ce dossier pour un nouvel envoi">Dupliquer</button>
+        <button type="button" class="edit-only" id="bModele" title="Garder ce dossier comme modèle pré-rempli sur l’accueil">Sauvegarder comme modèle</button>
         <button class="ghost edit-only" id="bDel" title="Supprimer le dossier">Supprimer</button>
       </div>
       <div id="finBar" class="hidden"><div><b>✔ Dossier terminé</b><span id="finInfo"></span></div><button type="button" class="edit-only" id="bEditFin">Modifier le dossier</button></div>
@@ -293,7 +296,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 #dlg .b{display:flex;gap:8px;justify-content:flex-end}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#14202e;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10}
 </style>
-<div id="dlg" class="hidden" role="dialog" aria-modal="true"><div class="box"><h3 id="dT"></h3><p id="dP"></p><div class="b"><button id="dNo">Annuler</button><button class="pri" id="dYes">Confirmer</button></div></div></div>
+<div id="dlg" class="hidden" role="dialog" aria-modal="true"><div class="box"><h3 id="dT"></h3><p id="dP"></p><div id="dIn" class="hidden" style="margin:-6px 0 16px"><label for="dName" id="dLab">Nom</label><input id="dName"><label for="dInfo" style="margin-top:8px">Description (facultatif)</label><input id="dInfo"></div><div class="b"><button id="dNo">Annuler</button><button class="pri" id="dYes">Confirmer</button></div></div></div>
 <div id="toast" class="hidden" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -362,8 +365,31 @@ function renderList(){
 $('#rows').onclick=e=>{const b=e.target.closest('.row');if(b)open(b.dataset.id)};
 
 /* ---------- Création ---------- */
-$('#flows').innerHTML=Object.entries(FLUX).map(([k,f])=>`<button type="button" class="flow" data-k="${k}"><b>${esc(f.nom)}</b><span>${esc(f.info)}</span></button>`).join('');
-$('#flows').onclick=e=>{const b=e.target.closest('.flow');if(b)creer(b.dataset.k)};
+let modeles=[];
+const GARDE=['client','vol','heure','trajet','expediteur','destinataire','fournisseur','operation','colis','poids','volume','nature','nature2','hs','hawb','bl_adr','bl_ct','bl_ins'];
+function renderFlows(){
+ const fx=Object.entries(FLUX).filter(([k])=>k!=='autre');
+ $('#flows').innerHTML=fx.map(([k,f])=>`<button type="button" class="flow" data-k="${k}"><b>${esc(f.nom)}</b><span>${esc(f.info)}</span></button>`).join('')
+  +modeles.map(m=>`<div class="flow mod"><button type="button" class="go" data-m="${esc(m.id)}"><b>${esc(m.nom)}</b><span>${esc(m.info||[m.data?.trajet,m.data?.vol,m.data?.destinataire].filter(Boolean).join(' · '))}</span></button><button type="button" class="ghost x" data-delm="${esc(m.id)}" title="Supprimer ce modèle" aria-label="Supprimer le modèle ${esc(m.nom)}">✕</button></div>`).join('')
+  +`<button type="button" class="flow" data-k="autre"><b>${esc(FLUX.autre.nom)}</b><span>${esc(FLUX.autre.info)}</span></button>`;
+}
+renderFlows();
+async function loadModeles(){if(!sb)return;const{data,error}=await sb.from('modeles').select('*').order('created_at');if(!error){modeles=data;renderFlows()}}
+$('#flows').onclick=async e=>{
+ const dm=e.target.closest('[data-delm]');if(dm){const m=modeles.find(x=>x.id===dm.dataset.delm);if(!m||!await ask('Supprimer ce modèle ?',`« ${m.nom} » ne sera plus proposé à l’accueil. Les dossiers déjà créés ne changent pas.`))return;
+  const{error}=await sb.from('modeles').delete().eq('id',m.id);if(error)toast('Refusé : '+error.message);else{modeles=modeles.filter(x=>x!==m);renderFlows();toast('Modèle supprimé')}return}
+ const bm=e.target.closest('[data-m]');if(bm){const m=modeles.find(x=>x.id===bm.dataset.m);if(m){const x={};for(const k of GARDE)if(m.data?.[k]!=null)x[k]=m.data[k];x.modele=m.nom;creer(FLUX[m.base]?m.base:'autre',x)}return}
+ const b=e.target.closest('.flow[data-k]');if(b)creer(b.dataset.k)};
+$('#bModele').onclick=async()=>{
+ if(!cur||!sb)return;
+ const def={nom:[cur.client,cur.destinataire].filter(Boolean).join(' → ')||'Nouveau modèle',info:[cur.trajet,cur.vol,cur.heure].filter(Boolean).join(' · ')};
+ const r=await ask('Sauvegarder comme modèle','Les infos habituelles de ce dossier (client, adresses, nature, HS code, poids, carton, vol…) seront proposées à l’accueil pour créer un dossier pré-rempli. La date, la LTA, le RCA et les sachets ne sont pas gardés.',def);
+ if(!r)return;if(!r.nom){toast('Donne un nom au modèle');return}
+ const data={};for(const k of GARDE)data[k]=cur[k]??'';
+ const{data:m,error}=await sb.from('modeles').insert({nom:r.nom,info:r.info||def.info,base:cur.flux||'autre',data}).select().single();
+ if(error){toast('Modèle non enregistré : '+error.message);return}
+ modeles.push(m);renderFlows();toast(`Modèle « ${r.nom} » ajouté à l’accueil`);
+};
 function accueil(){flushHist();cur=null;show();renderList();window.scrollTo({top:0})}
 $('#bNew').onclick=$('#bHome').onclick=$('#logoHome').onclick=accueil;
 $('#logoHome').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accueil()}};
@@ -412,7 +438,7 @@ function fillForm(skipFocused){
  $('#bFin').classList.toggle('hidden',fini);
  $('#mailbox').classList.toggle('hidden',lock);
  $('#eTitle').textContent=cur.dossier||'Nouveau dossier';
- $('#eSub').textContent=FLUX[cur.flux]?.nom||'';
+ $('#eSub').textContent=cur.modele?'Modèle : '+cur.modele:(FLUX[cur.flux]?.nom||'');
  $('#f_fnum').value=cur.fdate?cur.fdate.split('-').reverse().join(''):'';
  const m=new Set(manque(cur));
  for(const[k,l]of Object.entries(REQUIS))$(`[data-f="${k}"]`)?.classList.toggle('miss',m.has(l));
@@ -750,8 +776,8 @@ $('#pDays').onclick=async e=>{
 
 /* ---------- Petits outils ---------- */
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),3200)}
-function ask(t,p){return new Promise(r=>{$('#dT').textContent=t;$('#dP').textContent=p;$('#dlg').classList.remove('hidden');$('#dYes').focus();
- const end=v=>{$('#dlg').classList.add('hidden');$('#dYes').onclick=$('#dNo').onclick=null;r(v)};$('#dYes').onclick=()=>end(true);$('#dNo').onclick=()=>end(false)})}
+function ask(t,p,inp){return new Promise(r=>{$('#dT').textContent=t;$('#dP').textContent=p;$('#dIn').classList.toggle('hidden',!inp);if(inp){$('#dName').value=inp.nom||'';$('#dInfo').value=inp.info||''}$('#dlg').classList.remove('hidden');(inp?$('#dName'):$('#dYes')).focus();
+ const end=v=>{$('#dlg').classList.add('hidden');$('#dYes').onclick=$('#dNo').onclick=null;r(v&&inp?{nom:$('#dName').value.trim(),info:$('#dInfo').value.trim()}:v)};$('#dYes').onclick=()=>end(true);$('#dNo').onclick=()=>end(false)})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').classList.contains('hidden'))$('#dNo').click()});
 
 renderList();show();
@@ -880,7 +906,8 @@ async function enter(u){
  RO=pr.role==='lecture';document.body.classList.toggle('ro',RO);
  $('#auth').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent=u.email;
  if(ready)return;ready=true;
- presence();
+ presence();loadModeles();
+ sb.channel('modeles').on('postgres_changes',{event:'*',schema:'public',table:'modeles'},()=>loadModeles()).subscribe();
  $('#sync').textContent='Chargement…';
  const{data,error}=await sb.from('dossiers').select('id,data,statut');
  if(error){$('#sync').textContent='Erreur';toast('Chargement impossible : '+error.message);return}

@@ -175,7 +175,6 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
     <div><label for="v_cie">Compagnie</label><input id="v_cie" placeholder="AIR AUSTRAL"></div>
     <div><label for="v_notes">Notes</label><input id="v_notes"></div>
    </div><div style="display:flex;gap:8px;padding-bottom:12px"><button class="pri" type="submit">Enregistrer le vol</button><button type="button" id="pAddCancel">Annuler</button></div></form>
-   <div id="pFiles"><div class="pf-h"><b>Plannings de la semaine</b><label class="file" for="pFile">+ Ajouter un PDF, Excel ou image</label><input id="pFile" type="file" accept=".pdf,.xlsx,.xls,.ods,.png,.jpg,.jpeg" class="hidden" multiple></div><div id="pList"></div></div>
    <div id="pDays"></div>
   </div>
   <div class="panel" id="welcome">
@@ -523,7 +522,7 @@ $('#bLire').onclick=()=>{
 };
 
 /* ---------- Documents ---------- */
-const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté'],['mails','Mails'],['hist','Historique']];
+const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté'],['hist','Historique']];
 function lendemain(d){const x=pd(d.date);if(!x)return 'À COMPLÉTER';x.setDate(x.getDate()+1);return JOURS[x.getDay()]+' '+fr(x)}
 const v=(s,fb='À COMPLÉTER')=>String(s||'').trim()?esc(s):`<span class="red">${fb}</span>`;
 function volJour(d){const x=pd(d.date);return `${esc(d.vol||'')}/${x?String(x.getDate()).padStart(2,'0'):'..'} - ${esc(d.heure||'')} - ${esc(d.trajet||'')}`}
@@ -634,24 +633,6 @@ const lundi=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.set
 const FLUXVOL={UU975:'necker',UU276:'biomnis'};
 const wkey=()=>'semaine-'+iso(wk);
 const SAFE=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._ -]/g,'').replace(/\s+/g,'_')||'planning';
-async function chargerFichiers(){
- if(!sb)return;const{data,error}=await sb.storage.from('plannings').list(wkey(),{sortBy:{column:'created_at',order:'desc'}});
- if(error){$('#pList').textContent='Fichiers illisibles : '+error.message;return}
- const fs=(data||[]).filter(f=>f.name&&!f.name.startsWith('.'));
- $('#pList').innerHTML=fs.length?fs.map(f=>`<span class="pfi">${esc(f.name.replace(/^\d+_/,''))}<button type="button" data-voir="${esc(f.name)}">Ouvrir</button><button type="button" class="ghost" data-supf="${esc(f.name)}" style="color:var(--warn)">✕</button></span>`).join(''):'<span class="vide">Aucun fichier pour cette semaine.</span>';
-}
-$('#pFile').onchange=async e=>{
- const fs=[...e.target.files];e.target.value='';if(!fs.length)return;toast('Envoi en cours…');
- for(const f of fs){const{error}=await sb.storage.from('plannings').upload(`${wkey()}/${Date.now()}_${SAFE(f.name)}`,f,{contentType:f.type||undefined});
-  if(error){toast(f.name+' non envoyé : '+error.message);return}}
- toast(fs.length>1?fs.length+' fichiers ajoutés':'Fichier ajouté');chargerFichiers();
-};
-$('#pList').onclick=async e=>{
- const v=e.target.closest('[data-voir]');if(v){const w=window.open('about:blank','_blank');const{data,error}=await sb.storage.from('plannings').createSignedUrl(`${wkey()}/${v.dataset.voir}`,600);
-  if(error||!data?.signedUrl){w&&w.close();toast('Ouverture impossible');return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
- const d=e.target.closest('[data-supf]');if(d){if(!await ask('Supprimer ce fichier ?',d.dataset.supf.replace(/^\d+_/,'')))return;
-  const{error}=await sb.storage.from('plannings').remove([`${wkey()}/${d.dataset.supf}`]);if(error)toast('Refusé : '+error.message);chargerFichiers()}
-};
 const DESTS=['CDG','DZA'];
 function lireProgramme(wb){
  const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
@@ -684,11 +665,9 @@ $('#pImp').onchange=async e=>{
  if(!await ask('Importer le programme ?',`Du ${fr(pd(a))} au ${fr(pd(z))} : ${nouv.length} vol(s) à ajouter (${cdg} vers CDG, ${dza} vers DZA).${vs.length-nouv.length?`\n${vs.length-nouv.length} déjà au planning, ignoré(s).`:''}\n\nSeuls les départs de la Réunion vers CDG et DZA sont gardés.`))return;
  const{error:e2}=await sb.from('vols').insert(nouv);if(e2){toast('Import refusé : '+e2.message);return}
  wk=lundi(pd(a));
- await sb.storage.from('plannings').upload(`${wkey()}/${Date.now()}_${SAFE(f.name)}`,f,{contentType:f.type||undefined});
  toast(nouv.length+' vol(s) importé(s)');chargerVols();
 };
 async function chargerVols(){
- chargerFichiers();
  if(!sb)return;const a=iso(wk),z=new Date(wk);z.setDate(z.getDate()+6);
  const{data,error}=await sb.from('vols').select('*').gte('date',a).lte('date',iso(z)).order('date').order('heure');
  if(error){toast('Planning illisible : '+error.message);return}

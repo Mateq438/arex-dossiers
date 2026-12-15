@@ -300,12 +300,12 @@ const f3=n=>n==null?'':n.toFixed(3).replace('.',',');
 /* Flux habituels : valeurs reprises du skill dossier-transit-arex */
 const FLUX={
  necker:{nom:'CHU FG — GHSR → Hôpital Necker',court:'Necker',info:'CDG · UU975 20h40 · +4°C · enlèvement',
-  d:{client:'CHU FG',vol:'UU975',heure:'20h40',trajet:'RUN / CDG',expediteur:'AREX REUNION',destinataire:'HOPITAL NECKER',fournisseur:'GHSR',operation:'enlevement',colis:'1',poids:'5',volume:'0,030',nature:'UN3373 // +4°C',nature2:'',hs:'30 01 90 20 00',hawb:'',
+  d:{client:'CHU FG',vol:'UU975',heure:'20h40',trajet:'RUN / CDG',expediteur:'AREX REUNION',destinataire:'HOPITAL NECKER',fournisseur:'GHSR',operation:'enlevement',colis:'1',poids:'3',volume:'0,030',nature:'UN3373 // +4°C',nature2:'',hs:'30 01 90 20 00',hawb:'',
    bl_adr:'HOPITAL NECKER - ENFANTS MALADES\nLABORATOIRE ANAPATH\n149 Rue de Sèvres\n75743 PARIS CEDEX 15\nFrance',bl_ct:'Clarisse LEFRANC - Cadre de Santé\n01 44 49 50 03\n01 44 49 49 91',bl_ins:'Livraison le plus tôt possible le {LENDEMAIN}\nRéception des prélèvements de 8h30 à 17h30'},
   facture:{shipper:['CHU REUNION','SITE DU GHSR','Laboratoire Anatomie et Cytologie Pathologiques – UF4660','Pôle Biologie Pathologie','Avenue du Président Mitterrand','97448 Saint Pierre cedex','REUNION','Tél : 02 62 35 90 62 / 02 62 71 76 23'],consignee:['HOPITAL NECKER – Enfants Malades','Laboratoire Anatomie et Cytologie Pathologiques','149 rue de Sèvres','75743 Paris cedex 15','Tél : 01 44 49 50 03 ou 01 44 49 49 91'],hs:'30 01 90 20 00',qte:'1',desc:'BIOLOGICAL SUBSTANCE, CAT B, UN3373',val:'5,00 €',pied:'Not for Veterinary Use. Not of biological origin. Non-Infectious, Non-Hazardous. For Clinical Trial Use only.'},
   simar:{dest:'PARIS CHARLES-DE-GAULLE (CDG)',com:'MERCI DE STOCKER EN CHAMBRE FROIDE +4°C SVP',desc:'BIOLOGICAL SUBSTANCE (UN3373) // +4°C',type:'DIVERS',classe:'Non dangereux',volume:'0'},
   surete:null,
-  mailAide:"Mail de l'équipe des techniciens du labo d'anatomopathologie du CHU sud : la date d'enlèvement = date du vol UU975 ; les « numéros d'examen » (ex. 26S10288) sont les n° de sachets. Sur la LTA : poids taxable arrondi (ex. 4,97 → 5), date du vol sur la ligne « UU975 14DEC »."},
+  mailAide:"Mail de l'équipe des techniciens du labo d'anatomopathologie du CHU sud : la date d'enlèvement = date du vol UU975 ; les « numéros d'examen » (ex. 26S10288) sont les n° de sachets. Poids : toujours 3 kg (PG, BL et SIMAR)."},
  biomnis:{nom:'BIOMNIS — AREX → LBM Mayo Bio DZA',court:'Mayotte',info:'DZA · UU276 15h50 · dry ice · livraison',
   d:{client:'BIOMNIS',vol:'UU276',heure:'15h50',trajet:'RUN / DZA',expediteur:'AREX REUNION',destinataire:'LBM MAYO BIO DZA',fournisseur:'AREX REUNION',operation:'livraison',colis:'1',poids:'36',volume:'0,073',nature:'UN1845 // DRY ICE',nature2:'',hs:'28 11 21 00 00',hawb:'',
    bl_adr:'LBM MAYO BIO SITE CANANGA PT\nZone Industrielle - Route SPPM\nKAWÉNI - CANANGA\n97600 MAMOUDZOU\nMAYOTTE',bl_ct:'Mr BONNAVE\n02 69 63 00 00',bl_ins:'Livraison le plus tôt possible le {LENDEMAIN}'},
@@ -487,7 +487,7 @@ function lire(txt,flux){
  // poids
  const lta=t.match(/\b(\d+)\s+(\d+[.,]\d{2})\s+K\s+[A-Z]\s+\d{4}\s+(\d+[.,]\d{2})/);
  if(lta){r.colis=lta[1];const brut=num(lta[2]),tax=num(lta[3]);
-  if(flux==='necker'){r.poids=String(Math.round(tax));notes.push(`LTA : poids brut ${f2(brut)} kg, taxable ${f2(tax)} kg → ${r.poids} kg (taxable arrondi).`)}else r.poids=String(brut).replace('.',',')}
+  r.poids=String(brut).replace('.',',');if(flux==='necker'&&brut!==3)notes.push(`LTA : poids brut ${f2(brut)} kg, alors que Necker est d’habitude à 3 kg.`)}
  else if(m=t.match(/(\d+(?:[.,]\d+)?)\s?KG\b/i)||t.match(/\bPoids(?:\s*\(kg\))?\s*:?\s*(\d+(?:[.,]\d+)?)/i))r.poids=m[1].replace('.',',');
  if(!lta&&(m=t.match(/\bQt[ée]\.?\s*:?\s*(\d+)/i)))r.colis=m[1];
  if(flux!=='biomnis'&&(m=t.match(/dont\s+(\d+(?:[.,]\d+)?)\s?KG\s+(?:de\s+)?(dry ice|carboglace|glace s[eè]che)/i)))r.nature2=`(DONT ${m[1]} KG DRY ICE)`;

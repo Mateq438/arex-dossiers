@@ -122,3 +122,7 @@ create policy "valide supprime plannings" on storage.objects for delete to authe
 
 -- 9. Sauvegardes : copie complète chaque dimanche 23h (Réunion), 26 gardées ; restauration d'un dossier par un admin
 -- (voir migration « sauvegardes_hebdo » : table sauvegardes, fonctions faire_sauvegarde() et restaurer_dossier(), tâche pg_cron « sauvegarde-hebdo »)
+
+-- 10. Équipe : nom, poste, dernière connexion ; rôles admin / user (Agent) / lecture (Lecture seule)
+-- (voir migration « equipe_roles_presence » : is_editor(), écriture des dossiers et vols réservée aux admins et agents,
+--  maj_mon_profil(nom), vu() ; la présence en ligne passe par Supabase Realtime, canal « equipe »)

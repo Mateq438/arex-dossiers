@@ -36,6 +36,8 @@ h1,h2,h3{line-height:1.1;margin:0}
 #aLinks button{color:var(--blue);padding:6px 4px;min-height:36px;font-size:14px}
 #aMsg{font-size:14px;color:var(--mute);min-height:20px;text-align:center}
 #who{font-size:13px;opacity:.9}
+#nOn{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:#2ecc71;color:#06301a;font-size:12px;font-weight:700}#nOn:empty{display:none}
+body.ro .edit-only{display:none!important}
 </style>
 <div id="auth" class="hidden"><div class="card">
  <img src="assets/logo.jpg" alt="AREX Cargo Services">
@@ -70,7 +72,8 @@ header button.pri{background:#fff;color:var(--blue);border-color:#fff}
   <span id="sync">Connexion…</span>
   <button class="ghost" id="bHome" style="color:#fff">Accueil</button>
   <button class="ghost" id="bPlan" style="color:#fff">Planning</button>
-  <button class="pri" id="bNew">+ Nouveau dossier</button>
+  <button class="ghost" id="bTeam" style="color:#fff">Équipe <span id="nOn"></span></button>
+  <button class="pri edit-only" id="bNew">+ Nouveau dossier</button>
   <span id="who"></span><button class="ghost hidden" id="bAdmin" style="color:#fff">Paramètres</button><button class="ghost" id="bOut" style="color:#fff">Déconnexion</button>
 </div></header>
 
@@ -138,6 +141,11 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 #adm th{color:var(--mute);font-weight:600}#adm .b{display:flex;gap:6px;flex-wrap:wrap}#adm .b button{min-height:34px;padding:4px 10px;font-size:13px}
 #plan .bar button{min-height:38px}
 #pAdd{padding:0 16px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#b7c0cc}.dot.on{background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
+#tTable td{padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}#tTable th{padding:8px;text-align:left;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}#tTable{width:100%;border-collapse:collapse}
+#tTable input,#tTable select{min-height:36px;padding:5px 8px;font-size:14px}
+.rb{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}.r-admin{background:#fde2e1;color:#a4161a}.r-user{background:var(--blue2);color:var(--blue)}.r-lecture{background:light-dark(#eceff3,#26354a);color:var(--mute)}
+.roles{display:grid;gap:4px;margin-top:14px;font-size:13px;color:var(--mute)}
 #pFiles{padding:12px 16px;border-top:1px solid var(--line)}.pf-h{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 #pList{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pfi{display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px;font-size:14px}.pfi button{min-height:32px;padding:3px 10px;font-size:13px}
 .day{border-top:1px solid var(--line);padding:12px 16px}
@@ -162,11 +170,17 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:26px 0 4px"><h3 style="font-size:17px;margin:0">Sauvegardes</h3><span class="vide">Automatique chaque dimanche à 23h · 26 dernières gardées</span><div style="flex:1"></div><button type="button" class="pri" id="bSave">Sauvegarder maintenant</button></div>
    <table class="stack"><thead><tr><th>Date</th><th>Origine</th><th>Dossiers</th><th>Vols</th><th>Actions</th></tr></thead><tbody id="savRows"></tbody></table>
    <div id="restBox"></div></div></div>
+  <div class="panel hidden" id="team">
+   <div class="bar"><div><h2>Équipe</h2><small id="tSub"></small></div><div class="sp"></div>
+    <label for="myName" style="margin:0">Mon nom</label><input id="myName" style="width:200px" placeholder="Prénom Nom"><button type="button" id="bMyName">Enregistrer</button></div>
+   <div style="padding:8px 16px 16px" class="scroll"><table class="stack" id="tTable"><thead><tr><th></th><th>Nom</th><th>E-mail</th><th>Poste / rang</th><th>Rôle</th><th>Dernière connexion</th></tr></thead><tbody id="tRows"></tbody></table>
+   <div class="roles"><div><b>Administrateur</b> : tout faire, valider les comptes, gérer l’équipe et les sauvegardes.</div><div><b>Agent</b> : créer, modifier et supprimer des dossiers et des vols.</div><div><b>Lecture seule</b> : consulter les dossiers et télécharger les PDF, sans rien modifier.</div></div></div>
+  </div>
   <div class="panel hidden" id="plan">
    <div class="bar"><div><h2>Planning des vols</h2><small id="pWeek"></small></div><div class="sp"></div>
     <button type="button" id="pPrev" aria-label="Semaine précédente">←</button><button type="button" id="pToday">Cette semaine</button><button type="button" id="pNext" aria-label="Semaine suivante">→</button>
-    <label class="file" for="pImp" style="min-height:38px">Importer le programme Excel</label><input id="pImp" type="file" accept=".xlsx,.xls,.ods" class="hidden">
-    <button type="button" class="pri" id="pAddBtn">+ Ajouter un vol</button></div>
+    <label class="file edit-only" for="pImp" style="min-height:38px">Importer le programme Excel</label><input id="pImp" type="file" accept=".xlsx,.xls,.ods" class="hidden">
+    <button type="button" class="pri edit-only" id="pAddBtn">+ Ajouter un vol</button></div>
    <form id="pAdd" class="hidden"><div class="g g3" style="padding-top:12px">
     <div><label for="v_date">Date</label><input id="v_date" type="date" required></div>
     <div><label for="v_vol">Vol</label><input id="v_vol" placeholder="UU975" required></div>
@@ -181,7 +195,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
     <div id="stats"></div>
     <h2 id="wTitle">Quel dossier ouvrir ?</h2>
     <p>Choisis un flux : les infos habituelles se remplissent seules. Complète ensuite la date, la LTA, le RCA, le poids et les sachets.</p>
-    <div class="flows" id="flows"></div>
+    <div class="flows edit-only" id="flows"></div>
   </div>
 
   <div id="ed" class="hidden">
@@ -190,11 +204,11 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
         <div><h2 id="eTitle"></h2><small id="eSub"></small></div>
         <div class="sp"></div>
         <select id="fStatut" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="envoye">Envoyé</option><option value="clos">Clôturé</option></select>
-        <button type="button" id="bDup" title="Copier ce dossier pour un nouvel envoi">Dupliquer</button>
-        <button class="ghost" id="bDel" title="Supprimer le dossier">Supprimer</button>
+        <button type="button" class="edit-only" id="bDup" title="Copier ce dossier pour un nouvel envoi">Dupliquer</button>
+        <button class="ghost edit-only" id="bDel" title="Supprimer le dossier">Supprimer</button>
       </div>
       <form id="form" autocomplete="off">
-        <fieldset id="mailbox"><legend>Lire un mail ou une LTA</legend>
+        <fieldset id="mailbox" class="edit-only"><legend>Lire un mail ou une LTA</legend>
           <textarea id="mail" placeholder="Colle ici le mail de demande, la réponse avec la LTA, le texte d’une capture SIMAR…"></textarea>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
             <button type="button" class="pri" id="bLire">Lire et remplir</button>
@@ -380,13 +394,14 @@ $('#bDup').onclick=()=>{
 
 /* ---------- Édition ---------- */
 function show(){
- $('#adm').classList.add('hidden');$('#plan').classList.add('hidden');$('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
+ $('#adm').classList.add('hidden');$('#plan').classList.add('hidden');$('#team').classList.add('hidden');$('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
  if(!cur)return;fillForm();renderPrev();
 }
 function open(id){const n=all.find(d=>d.id===id);if(!n)return;if(cur&&cur!==n)flushHist();cur=n;if(!histBase.has(n.id))histBase.set(n.id,snap(n));$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
 function fillForm(skipFocused){
  for(const k of CHAMPS){const el=$('#f_'+k);if(!el||(skipFocused&&el===document.activeElement))continue;el.value=cur[k]??''}
  $('#fStatut').value=cur.statut||'cours';
+ for(const el of $('#form').querySelectorAll('input,select,textarea'))el.disabled=RO||el.id==='f_fnum';$('#fStatut').disabled=RO;
  $('#eTitle').textContent=cur.dossier||'Nouveau dossier';
  $('#eSub').textContent=FLUX[cur.flux]?.nom||'';
  $('#f_fnum').value=cur.fdate?cur.fdate.split('-').reverse().join(''):'';
@@ -685,7 +700,7 @@ function renderPlan(){
    const dest=/CDG/i.test(v.trajet||'')?' cdg':/DZA/i.test(v.trajet||'')?' dza':'';
    html+=`<div class="vol${dest}"><div class="h">${esc(v.heure||'')}</div><div><b>${esc(v.vol)}</b> ${esc(v.trajet||'')} <span class="n">${esc(v.compagnie||'')}${v.notes?' · '+esc(v.notes):''}</span>
     <div class="ds">${lies.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.client||'')}</button>`).join('')||'<span class="n">Aucun dossier sur ce vol</span>'}</div></div>
-    <div class="act"><button type="button" data-new="${esc(v.id)}">+ Dossier</button><button type="button" class="ghost" data-delv="${esc(v.id)}" style="color:var(--warn)">Retirer</button></div></div>`}
+    <div class="act edit-only"><button type="button" data-new="${esc(v.id)}">+ Dossier</button><button type="button" class="ghost" data-delv="${esc(v.id)}" style="color:var(--warn)">Retirer</button></div></div>`}
   const autres=ds.filter(x=>!pris.has(x.id));
   if(autres.length)html+=`<div class="ds"><span class="n">Dossiers sans vol au planning :</span>${autres.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.vol||'')} ${esc(x.client||'')}</button>`).join('')}</div>`;
   html+='</div>';
@@ -693,7 +708,7 @@ function renderPlan(){
  $('#pDays').innerHTML='<div class="leg"><span><i style="background:#f2d22e"></i>Paris CDG</span><span><i style="background:#a56ad8"></i>Mayotte DZA</span></div>'+html;
 }
 function planning(){flushHist();cur=null;renderList();if(!wk)wk=lundi(new Date());
- $('#adm').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#plan').classList.remove('hidden');renderPlan();chargerVols();window.scrollTo({top:0})}
+ $('#adm').classList.add('hidden');$('#team').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#plan').classList.remove('hidden');renderPlan();chargerVols();window.scrollTo({top:0})}
 $('#bPlan').onclick=planning;
 $('#pPrev').onclick=()=>{wk.setDate(wk.getDate()-7);chargerVols()};
 $('#pNext').onclick=()=>{wk.setDate(wk.getDate()+7);chargerVols()};
@@ -752,7 +767,7 @@ async function loadAdmin(){
  if(error){toast('Comptes illisibles : '+error.message);return}
  comptes=data;
  $('#admRows').innerHTML=comptes.map(c=>{const moi=c.id===me.id;return `<tr><td>${esc(c.email)}${moi?' <span class="tag t-done">toi</span>':''}</td>
-  <td>${c.approved?'<span class="tag t-ok">Validé</span>':'<span class="tag t-warn">En attente</span>'}</td><td>${c.role==='admin'?'Administrateur':'Utilisateur'}</td><td>${esc(fr(new Date(c.created_at)))}</td>
+  <td>${c.approved?'<span class="tag t-ok">Validé</span>':'<span class="tag t-warn">En attente</span>'}</td><td>${esc(ROLES[c.role]||c.role)}</td><td>${esc(fr(new Date(c.created_at)))}</td>
   <td><div class="b">${moi?'':`${c.approved?`<button type="button" data-a="off" data-id="${esc(c.id)}">Retirer l’accès</button>`:`<button type="button" class="pri" data-a="on" data-id="${esc(c.id)}">Valider</button>`}
   ${c.role==='admin'?`<button type="button" data-a="user" data-id="${esc(c.id)}">Retirer admin</button>`:`<button type="button" data-a="admin" data-id="${esc(c.id)}">Rendre admin</button>`}
   <button type="button" class="ghost" data-a="del" data-id="${esc(c.id)}" style="color:var(--warn)">Supprimer</button>`}</div></td></tr>`}).join('');
@@ -783,7 +798,7 @@ $('#restBox').onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b
  if(error){toast('Restauration refusée : '+error.message);return}
  const{data}=await sb.from('dossiers').select('id,data,statut').eq('id',b.dataset.restore).single();if(data&&!all.find(x=>x.id===data.id))all.push({...data.data,id:data.id,statut:data.statut});
  toast('Dossier restauré');b.closest('div').remove();renderList()};
-$('#bAdmin').onclick=()=>{flushHist();cur=null;renderList();$('#plan').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');$('#restBox').innerHTML='';loadAdmin();loadSaves()};
+$('#bAdmin').onclick=()=>{flushHist();cur=null;renderList();$('#plan').classList.add('hidden');$('#team').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');$('#restBox').innerHTML='';loadAdmin();loadSaves()};
 $('#admClose').onclick=()=>{show()};
 $('#admRows').onclick=async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const c=comptes.find(x=>x.id===b.dataset.id);if(!c)return;
@@ -796,17 +811,56 @@ $('#admRows').onclick=async e=>{
  loadAdmin();
 };
 
+/* ---------- Équipe et présence ---------- */
+let RO=false,online=new Set(),equipe=[],chanP=null;
+const ROLES={admin:'Administrateur',user:'Agent',lecture:'Lecture seule'};
+function ilya(s){if(!s)return 'jamais';const m=Math.round((Date.now()-new Date(s))/60000);if(m<2)return 'à l’instant';if(m<60)return `il y a ${m} min`;const h=Math.round(m/60);if(h<24)return `il y a ${h} h`;const x=new Date(s);return fr(x)}
+async function loadTeam(){
+ const{data,error}=await sb.from('profiles').select('id,email,nom,poste,role,approved,derniere_connexion').eq('approved',true).order('created_at');
+ if(error){toast('Équipe illisible : '+error.message);return}equipe=data;renderTeam();
+}
+function renderTeam(){
+ $('#nOn').textContent=online.size||'';
+ if($('#team').classList.contains('hidden'))return;
+ const adm=prof?.role==='admin';
+ const tri=[...equipe].sort((a,b)=>(online.has(b.id)-online.has(a.id))||String(a.nom||a.email).localeCompare(String(b.nom||b.email)));
+ $('#tSub').textContent=`${online.size} en ligne · ${equipe.length} membre(s)`;
+ $('#tRows').innerHTML=tri.map(u=>{const on=online.has(u.id),moi=u.id===me.id;
+  return `<tr><td><span class="dot${on?' on':''}" title="${on?'En ligne':'Hors ligne'}"></span></td>
+  <td><b>${esc(u.nom||'—')}</b>${moi?' <span class="tag t-done">toi</span>':''}</td><td>${esc(u.email)}</td>
+  <td>${adm?`<input data-poste="${esc(u.id)}" value="${esc(u.poste||'')}" placeholder="ex. Agent de transit, Alternant…">`:esc(u.poste||'—')}</td>
+  <td>${adm&&!moi?`<select data-role="${esc(u.id)}">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:`<span class="rb r-${esc(u.role)}">${esc(ROLES[u.role]||u.role)}</span>`}</td>
+  <td>${on?'<b style="color:#1b7a3d">En ligne</b>':esc(ilya(u.derniere_connexion))}</td></tr>`}).join('');
+}
+$('#bTeam').onclick=()=>{flushHist();cur=null;renderList();for(const x of['#adm','#plan','#welcome','#ed'])$(x).classList.add('hidden');$('#team').classList.remove('hidden');$('#myName').value=prof?.nom||'';loadTeam();window.scrollTo({top:0})};
+$('#tRows').addEventListener('change',async e=>{
+ const r=e.target.closest('[data-role]'),p=e.target.closest('[data-poste]');
+ if(r){const u=equipe.find(x=>x.id===r.dataset.role);if(r.value==='admin'&&!await ask('Rendre administrateur ?',`${u?.email} pourra valider des comptes et gérer l’équipe.`)){r.value=u.role;return}
+  const{error}=await sb.from('profiles').update({role:r.value}).eq('id',r.dataset.role);if(error){toast('Refusé : '+error.message);r.value=u.role}else{u.role=r.value;toast('Rôle mis à jour')}}
+ if(p){const{error}=await sb.from('profiles').update({poste:p.value.trim()||null}).eq('id',p.dataset.poste);toast(error?'Refusé : '+error.message:'Poste enregistré')}
+});
+$('#bMyName').onclick=async()=>{const n=$('#myName').value.trim();const{error}=await sb.rpc('maj_mon_profil',{p_nom:n});if(error){toast('Refusé : '+error.message);return}prof.nom=n;toast('Nom enregistré');loadTeam()};
+function presence(){
+ if(chanP)return;
+ chanP=sb.channel('equipe',{config:{presence:{key:me.id}}});
+ chanP.on('presence',{event:'sync'},()=>{online=new Set(Object.keys(chanP.presenceState()));renderTeam()})
+  .subscribe(async st=>{if(st==='SUBSCRIBED')await chanP.track({email:me.email,depuis:Date.now()})});
+ sb.rpc('vu');setInterval(()=>sb.rpc('vu'),300000);
+}
+
 let chan=null;
 let prof=null;
 async function enter(u){
  me=u;
- const{data:pr,error:pe}=await sb.from('profiles').select('id,email,role,approved').eq('id',u.id).maybeSingle();
+ const{data:pr,error:pe}=await sb.from('profiles').select('id,email,role,approved,nom,poste').eq('id',u.id).maybeSingle();
  prof=pr;
  if(pe||!pr||!pr.approved){authView('login');$('#aForm').classList.add('hidden');$('#aLinks').classList.add('hidden');$('#aTitle').textContent='Compte en attente';$('#pending').classList.remove('hidden');$('#pEmail').textContent=u.email;return}
  $('#pending').classList.add('hidden');$('#aForm').classList.remove('hidden');$('#aLinks').classList.remove('hidden');
  $('#bAdmin').classList.toggle('hidden',pr.role!=='admin');
+ RO=pr.role==='lecture';document.body.classList.toggle('ro',RO);
  $('#auth').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent=u.email;
  if(ready)return;ready=true;
+ presence();
  $('#sync').textContent='Chargement…';
  const{data,error}=await sb.from('dossiers').select('id,data,statut');
  if(error){$('#sync').textContent='Erreur';toast('Chargement impossible : '+error.message);return}

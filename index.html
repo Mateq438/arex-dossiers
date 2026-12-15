@@ -69,6 +69,7 @@ header button.pri{background:#fff;color:var(--blue);border-color:#fff}
   <div class="sp"></div>
   <span id="sync">Connexion…</span>
   <button class="ghost" id="bHome" style="color:#fff">Accueil</button>
+  <button class="ghost" id="bPlan" style="color:#fff">Planning</button>
   <button class="pri" id="bNew">+ Nouveau dossier</button>
   <span id="who"></span><button class="ghost hidden" id="bAdmin" style="color:#fff">Paramètres</button><button class="ghost" id="bOut" style="color:#fff">Déconnexion</button>
 </div></header>
@@ -135,10 +136,37 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 <style>
 #adm h2{font-size:24px}#adm table{width:100%;border-collapse:collapse}#adm td,#adm th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
 #adm th{color:var(--mute);font-weight:600}#adm .b{display:flex;gap:6px;flex-wrap:wrap}#adm .b button{min-height:34px;padding:4px 10px;font-size:13px}
+#plan .bar button{min-height:38px}
+#pAdd{padding:0 16px}
+.day{border-top:1px solid var(--line);padding:12px 16px}
+.day h3{font-size:15px;margin-bottom:8px}.day.today h3{color:var(--blue)}
+.vol{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.vol .h{font-weight:700;font-size:16px}.vol .n{font-size:13px;color:var(--mute)}
+.ds{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{min-height:30px;padding:2px 10px;font-size:13px;border-radius:99px;background:var(--blue2);border-color:transparent;color:var(--blue);font-weight:600}
+.vol .act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.vol .act button{min-height:32px;padding:3px 10px;font-size:13px}
+@media(max-width:600px){.vol{grid-template-columns:minmax(0,1fr)}.vol .act{justify-content:flex-start}}
+.vide{color:var(--mute);font-size:14px}
+.hist{padding:12px 16px}.hist li{list-style:none;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.hist ul{margin:0;padding:0}.hist .q{color:var(--mute);font-size:13px}.hist .c{margin-top:4px;font-size:13px}
 </style>
 <section id="work">
   <div class="panel hidden" id="adm"><div class="bar"><div><h2>Paramètres · comptes</h2><small>Valide les comptes en attente et choisis les administrateurs.</small></div><div class="sp"></div><button type="button" id="admClose">Fermer</button></div>
    <div style="padding:8px 16px 16px" class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Statut</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="admRows"></tbody></table></div></div>
+  <div class="panel hidden" id="plan">
+   <div class="bar"><div><h2>Planning des vols</h2><small id="pWeek"></small></div><div class="sp"></div>
+    <button type="button" id="pPrev" aria-label="Semaine précédente">←</button><button type="button" id="pToday">Cette semaine</button><button type="button" id="pNext" aria-label="Semaine suivante">→</button>
+    <button type="button" class="pri" id="pAddBtn">+ Ajouter un vol</button></div>
+   <form id="pAdd" class="hidden"><div class="g g3" style="padding-top:12px">
+    <div><label for="v_date">Date</label><input id="v_date" type="date" required></div>
+    <div><label for="v_vol">Vol</label><input id="v_vol" placeholder="UU975" required></div>
+    <div><label for="v_heure">Heure</label><input id="v_heure" placeholder="20h40"></div>
+    <div><label for="v_trajet">Trajet</label><input id="v_trajet" placeholder="RUN / CDG"></div>
+    <div><label for="v_cie">Compagnie</label><input id="v_cie" placeholder="AIR AUSTRAL"></div>
+    <div><label for="v_notes">Notes</label><input id="v_notes"></div>
+   </div><div style="display:flex;gap:8px;padding-bottom:12px"><button class="pri" type="submit">Enregistrer le vol</button><button type="button" id="pAddCancel">Annuler</button></div></form>
+   <div id="pDays"></div>
+  </div>
   <div class="panel" id="welcome">
     <div id="stats"></div>
     <h2 id="wTitle">Quel dossier ouvrir ?</h2>
@@ -152,6 +180,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
         <div><h2 id="eTitle"></h2><small id="eSub"></small></div>
         <div class="sp"></div>
         <select id="fStatut" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="envoye">Envoyé</option><option value="clos">Clôturé</option></select>
+        <button type="button" id="bDup" title="Copier ce dossier pour un nouvel envoi">Dupliquer</button>
         <button class="ghost" id="bDel" title="Supprimer le dossier">Supprimer</button>
       </div>
       <form id="form" autocomplete="off">
@@ -233,7 +262,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 <style>
 #dlg{position:fixed;inset:0;background:rgba(10,20,35,.45);display:grid;place-items:center;padding:16px;z-index:9}
 #dlg .box{background:var(--card);border-radius:14px;padding:20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
-#dlg h3{font-size:20px;margin-bottom:8px}#dlg p{color:var(--mute);margin:0 0 16px}
+#dlg h3{font-size:20px;margin-bottom:8px}#dlg p{color:var(--mute);margin:0 0 16px;white-space:pre-line;max-height:50vh;overflow:auto}
 #dlg .b{display:flex;gap:8px;justify-content:flex-end}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#14202e;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10}
 </style>
@@ -307,7 +336,7 @@ $('#rows').onclick=e=>{const b=e.target.closest('.row');if(b)open(b.dataset.id)}
 /* ---------- Création ---------- */
 $('#flows').innerHTML=Object.entries(FLUX).map(([k,f])=>`<button type="button" class="flow" data-k="${k}"><b>${esc(f.nom)}</b><span>${esc(f.info)}</span></button>`).join('');
 $('#flows').onclick=e=>{const b=e.target.closest('.flow');if(b)creer(b.dataset.k)};
-function accueil(){cur=null;show();renderList();window.scrollTo({top:0})}
+function accueil(){flushHist();cur=null;show();renderList();window.scrollTo({top:0})}
 $('#bNew').onclick=$('#bHome').onclick=$('#logoHome').onclick=accueil;
 $('#logoHome').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accueil()}};
 function stats(){
@@ -317,19 +346,33 @@ function stats(){
 }
 $('#stats').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;for(const x of $('#chips').children)x.setAttribute('aria-pressed',x.dataset.k===filt);renderList()};
 
-function creer(k){
- const f=FLUX[k],t=new Date();
- const d={id:crypto.randomUUID(),flux:k,statut:'cours',cree:Date.now(),date:iso(t),fdate:'',obs:'',dossier:'',rca:'',lta:'',...f.d,checks:{}};
- all.push(d);cur=d;save(true);show();renderList();
- toast('Dossier créé : complète la date, la LTA, le RCA…');
+function nextNum(){
+ const y=new Date().getFullYear();let max=0;
+ for(const d of all){const m=String(d.dossier||'').toUpperCase().match(/^ND(\d{4})(\d+)$/);if(m&&+m[1]===y)max=Math.max(max,+m[2])}
+ return 'ND'+y+String(max+1).padStart(3,'0');
 }
+function creer(k,extra={}){
+ flushHist();
+ const f=FLUX[k],t=new Date();
+ const d={id:crypto.randomUUID(),flux:k,statut:'cours',cree:Date.now(),date:iso(t),fdate:'',obs:'',rca:'',lta:'',...f.d,checks:{},...extra,dossier:nextNum()};
+ all.push(d);cur=d;histBase.set(d.id,snap(d));save(true);hist(d,'création',{});show();renderList();
+ toast(`Dossier ${d.dossier} créé : complète la date, la LTA, le RCA…`);
+}
+$('#bDup').onclick=()=>{
+ if(!cur)return;const src=cur;flushHist();
+ const garder=['flux','client','vol','heure','trajet','expediteur','destinataire','fournisseur','operation','colis','poids','volume','nature','nature2','hs','hawb','bl_adr','bl_ct','bl_ins'];
+ const d={id:crypto.randomUUID(),statut:'cours',cree:Date.now(),date:iso(new Date()),fdate:'',obs:'',rca:'',lta:'',checks:{}};
+ for(const k of garder)d[k]=src[k]??'';
+ d.dossier=nextNum();all.push(d);cur=d;histBase.set(d.id,snap(d));save(true);hist(d,'duplication',{depuis:src.dossier||''});show();renderList();
+ toast(`Copie de ${src.dossier||'dossier'} → ${d.dossier}. Mets à jour la date, la LTA, le RCA et les sachets.`);
+};
 
 /* ---------- Édition ---------- */
 function show(){
- $('#adm').classList.add('hidden');$('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
+ $('#adm').classList.add('hidden');$('#plan').classList.add('hidden');$('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
  if(!cur)return;fillForm();renderPrev();
 }
-function open(id){cur=all.find(d=>d.id===id)||null;if(!cur)return;$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
+function open(id){const n=all.find(d=>d.id===id);if(!n)return;if(cur&&cur!==n)flushHist();cur=n;if(!histBase.has(n.id))histBase.set(n.id,snap(n));$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
 function fillForm(skipFocused){
  for(const k of CHAMPS){const el=$('#f_'+k);if(!el||(skipFocused&&el===document.activeElement))continue;el.value=cur[k]??''}
  $('#fStatut').value=cur.statut||'cours';
@@ -350,12 +393,56 @@ $('#form').addEventListener('input',e=>{
  renderPrev();renderList();save();
 });
 $('#form').addEventListener('submit',e=>e.preventDefault());
-$('#fStatut').onchange=e=>{cur.statut=e.target.value;save(true);renderList()};
+function controles(d){
+ const b=[],w=[],f=FLUX[d.flux]||{};
+ for(const x of manque(d))b.push(x+' manquant');
+ if(d.lta&&!/^\d{3} \/ \d{4} \d{4}$/.test(d.lta.trim()))b.push(`LTA « ${d.lta} » : format attendu 760 / 1065 4114`);
+ if(d.rca&&!/^\d{9}$/.test(d.rca.trim()))w.push(`RCA « ${d.rca} » : 9 chiffres attendus`);
+ const dt=pd(d.date),auj=pd(iso(new Date()));if(dt&&dt<auj)w.push(`Date de départ (${fr(dt)}) déjà passée`);
+ if(f.surete&&num(d.poids)!=null&&num(d.poids)!==36)w.push(`Poids ${d.poids} kg différent du bon de sûreté (36 kg)`);
+ if(f.surete&&!(d.checks||{})[0])w.push('LTA du bon de sûreté pas cochée comme changée (onglet Sûreté)');
+ if(f.facture&&!d.fdate)w.push('Date de la facture proforma vide');
+ if(d.lta){const x=all.find(o=>o!==d&&o.lta&&o.lta.replace(/\D/g,'')===d.lta.replace(/\D/g,''));if(x)b.push(`Même LTA que le dossier ${x.dossier||'sans n°'}`)}
+ return{b,w};
+}
+$('#fStatut').onchange=async e=>{
+ const v=e.target.value,old=cur.statut||'cours';
+ if(v==='envoye'){const{b,w}=controles(cur);
+  if(b.length||w.length){const ok=await ask(b.length?'Dossier pas prêt à envoyer':'À vérifier avant d’envoyer',[...b.map(x=>'✖ '+x),...w.map(x=>'⚠ '+x)].join('\n')+'\n\nPasser quand même en « Envoyé » ?');
+   if(!ok){e.target.value=old;return}}}
+ cur.statut=v;save(true);hist(cur,'statut',{de:old,a:v});renderList()};
 $('#bDel').onclick=async()=>{
  if(!await ask('Supprimer ce dossier ?',`Le dossier ${cur.dossier||'sans n°'} sera retiré pour toute l’équipe.`))return;
- const id=cur.id;all=all.filter(d=>d.id!==id);cur=null;show();renderList();
+ const id=cur.id;hist(cur,'suppression',{});all=all.filter(d=>d.id!==id);cur=null;show();renderList();
  if(sb){const{error}=await sb.from('dossiers').delete().eq('id',id);if(error)toast('Suppression refusée : '+error.message)}
 };
+
+/* ---------- Historique ---------- */
+const histBase=new Map();let histT=null;
+const LAB={dossier:'N° dossier',client:'Client',date:'Date de départ',vol:'Vol',heure:'Heure',trajet:'Trajet',lta:'LTA',rca:'RCA',hawb:'HAWB',operation:'Enlèvement/livraison',expediteur:'Expéditeur',destinataire:'Destinataire',fournisseur:'Fournisseur',colis:'Colis',poids:'Poids',volume:'Volume',nature:'Nature',nature2:'Détail',hs:'HS code',obs:'Observations',bl_adr:'Adresse BL',bl_ct:'Contact BL',bl_ins:'Instructions BL',fdate:'Date facture'};
+const snap=d=>{const o={};for(const k of Object.keys(LAB))o[k]=d[k]??'';return o};
+function hist(d,action,details){if(!sb||!me)return;sb.from('historique').insert({dossier_id:d.id,dossier:d.dossier||'',action,details,user_id:me.id}).then(({error})=>{if(error)console.warn(error.message)})}
+function flushHist(d=cur){
+ clearTimeout(histT);if(!d)return;const base=histBase.get(d.id);if(!base)return;const now=snap(d),ch={};
+ for(const k of Object.keys(LAB))if(String(base[k])!==String(now[k]))ch[k]=[base[k],now[k]];
+ if(Object.keys(ch).length){hist(d,'modification',{champs:ch});histBase.set(d.id,now)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushHist()});
+async function renderHist(){
+ const box=$('#histBox');if(!box||!cur||!sb)return;flushHist();
+ await new Promise(r=>setTimeout(r,400));
+ const{data,error}=await sb.from('historique').select('action,details,user_email,at,dossier').eq('dossier_id',cur.id).order('at',{ascending:false}).limit(150);
+ if(error){box.textContent='Historique illisible : '+error.message;return}
+ if(!data.length){box.innerHTML='<p class="vide">Aucune modification enregistrée pour l’instant.</p>';return}
+ const dt=s=>{const x=new Date(s);return fr(x)+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
+ const val=(k,v)=>k==='date'||k==='fdate'?fr(pd(v))||'vide':String(v||'vide').replace(/\n/g,' · ');
+ const st={cours:'En cours',envoye:'Envoyé',clos:'Clôturé'};
+ box.innerHTML='<ul>'+data.map(h=>{let c='';
+  if(h.action==='modification')c=Object.entries(h.details?.champs||{}).map(([k,[a,b]])=>`<div><b>${esc(LAB[k]||k)}</b> : ${esc(val(k,a))} → ${esc(val(k,b))}</div>`).join('');
+  if(h.action==='statut')c=`<div>Statut : ${esc(st[h.details?.de]||h.details?.de)} → <b>${esc(st[h.details?.a]||h.details?.a)}</b></div>`;
+  if(h.action==='duplication')c=`<div>Copié depuis ${esc(h.details?.depuis||'')}</div>`;
+  return `<li><div><b>${esc(h.action[0].toUpperCase()+h.action.slice(1))}</b> <span class="q">· ${esc(dt(h.at))} · ${esc(h.user_email||'')}</span></div><div class="c">${c}</div></li>`}).join('')+'</ul>';
+}
 
 /* ---------- Sauvegarde partagée ---------- */
 function save(now){
@@ -363,7 +450,7 @@ function save(now){
  if(!sb){$('#sync').textContent='Hors ligne';return}
  const go=async()=>{saveT=null;d.maj=Date.now();const{id,...data}=d;
   const{error}=await sb.from('dossiers').upsert({id,data,statut:d.statut||'cours',updated_at:new Date().toISOString()});
-  if(error){$('#sync').textContent='Non enregistré';toast('Enregistrement refusé : '+error.message)}else $('#sync').textContent='Enregistré'};
+  if(error){$('#sync').textContent='Non enregistré';toast(error.code==='23505'?`Le n° ${d.dossier} existe déjà : choisis-en un autre.`:'Enregistrement refusé : '+error.message)}else{$('#sync').textContent='Enregistré';clearTimeout(histT);histT=setTimeout(()=>flushHist(d),60000)}};
  $('#sync').textContent='Enregistrement…';
  if(now)go();else saveT=setTimeout(go,700);
 }
@@ -424,7 +511,7 @@ $('#bLire').onclick=()=>{
 };
 
 /* ---------- Documents ---------- */
-const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté']];
+const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté'],['hist','Historique']];
 function lendemain(d){const x=pd(d.date);if(!x)return 'À COMPLÉTER';x.setDate(x.getDate()+1);return JOURS[x.getDay()]+' '+fr(x)}
 const v=(s,fb='À COMPLÉTER')=>String(s||'').trim()?esc(s):`<span class="red">${fb}</span>`;
 function volJour(d){const x=pd(d.date);return `${esc(d.vol||'')}/${x?String(x.getDate()).padStart(2,'0'):'..'} - ${esc(d.heure||'')} - ${esc(d.trajet||'')}`}
@@ -466,45 +553,98 @@ function renderPrev(){
  if(!cur)return;
  const m=manque(cur);
  const isDoc=['pg','bl','facture'].includes(tab);
- const body=isDoc?sheet(spec(cur,tab)):tab==='simar'?docSimar(cur):docSurete(cur);
+ const body=isDoc?sheet(spec(cur,tab)):tab==='simar'?docSimar(cur):tab==='hist'?'<div class="hist" id="histBox">Chargement…</div>':docSurete(cur);
  const name={pg:'PG',bl:'BL',facture:'Facture proforma'}[tab];
  $('#prev').innerHTML=`<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>
  <div id="todo" class="${m.length?'':'ok'}">${m.length?`<b>À compléter :</b><ul>${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<b>Rien à compléter.</b>'}</div>
- ${isDoc?`<div class="acts"><button type="button" class="pri" id="bPdf">Télécharger le ${name} en PDF</button><span id="pdfMsg"></span></div><div id="stage"><div id="scaler">${body}</div></div>`:body}`;
+ ${isDoc?`<div class="acts"><button type="button" class="pri" id="bPdf">Télécharger le ${name} en PDF</button><button type="button" id="bAll">Tout télécharger (PG + BL${FLUX[cur.flux]?.facture?' + facture':''})</button><span id="pdfMsg"></span></div><div id="stage"><div id="scaler">${body}</div></div>`:body}`;
  if(isDoc)fit();
+ if(tab==='hist')renderHist();
 }
 function fit(){const st=$('#stage'),sc=$('#scaler');if(!st||!sc)return;const w=st.clientWidth-32;const k=Math.min(1,w/794);sc.style.transform=`scale(${k})`;sc.style.height='';st.style.height=(sc.scrollHeight*k+16)+'px'}
 const ro=new ResizeObserver(()=>fit());ro.observe($('#prev'));
 $('#prev').addEventListener('click',async e=>{
  const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderPrev();return}
  const c=e.target.closest('[data-copy]');if(c){const val=simarRows(cur)[+c.dataset.copy][1];try{await navigator.clipboard.writeText(val);c.textContent='Copié ✓'}catch{c.textContent='Copie refusée'}return}
- if(e.target.id==='bPdf')pdf();
+ if(e.target.id==='bPdf')pdf([tab]);
+ if(e.target.id==='bAll')pdf(FLUX[cur.flux]?.facture?['pg','bl','facture']:['pg','bl']);
 });
 $('#prev').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;cur.checks={...(cur.checks||{}),[c.dataset.ck]:c.checked};save(true)});
 
 let FONTS=null;
 const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 async function getBuf(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' introuvable');return r.arrayBuffer()}
-async function pdf(){
+async function pdf(tabs){
  const msg=$('#pdfMsg');
  if(!window.jspdf){msg.textContent='Outil PDF non chargé, recharge la page.';return}
- const sp=spec(cur,tab);if(!sp)return;
+ const specs=tabs.map(t=>spec(cur,t)).filter(Boolean);if(!specs.length)return;
  msg.textContent='Création du PDF…';
  try{
   if(!FONTS)FONTS={r:b64(await getBuf('assets/Inter-Regular.ttf')),b:b64(await getBuf('assets/Inter-Bold.ttf'))};
-  const bg='data:image/jpeg;base64,'+b64(await getBuf(sp.bg));
   const doc=new jspdf.jsPDF({unit:'pt',format:[PW,PH],compress:true});
-  doc.addFileToVFS('assets/Inter-Regular.ttf',FONTS.r);doc.addFont('assets/Inter-Regular.ttf','Inter','normal');
-  doc.addFileToVFS('assets/Inter-Bold.ttf',FONTS.b);doc.addFont('assets/Inter-Bold.ttf','Inter','bold');
-  doc.addImage(bg,'JPEG',0,0,PW,PH);
-  for(const[k,t]of Object.entries(sp.v)){if(!POS[k]||!String(t??'').trim())continue;const[x,y,sz,b,col,al]=POS[k];
-   doc.setFont(sp.f==='times'?'times':'Inter',b?'bold':'normal');doc.setFontSize(sz);doc.setTextColor(String(t).includes('À COMPLÉTER')?'#ff0000':col);
-   doc.text(String(t),x,y,{align:al==='c'?'center':'left',baseline:'alphabetic'})}
-  const nm={pg:'PG',bl:'BL',facture:'Facture proforma'}[tab];
-  const fn=(tab==='facture'?`Facture proforma ${FLUX[cur.flux].court} ${cur.fdate?cur.fdate.split('-').reverse().join(''):''}`:`${nm} ${cur.dossier||'sans numero'} ${cur.client||''}`).trim().replace(/[^\p{L}\p{N} ._-]/gu,'')+'.pdf';
+  doc.addFileToVFS('Inter-Regular.ttf',FONTS.r);doc.addFont('Inter-Regular.ttf','Inter','normal');
+  doc.addFileToVFS('Inter-Bold.ttf',FONTS.b);doc.addFont('Inter-Bold.ttf','Inter','bold');
+  for(const[n,sp]of specs.entries()){
+   if(n)doc.addPage([PW,PH]);
+   doc.addImage('data:image/jpeg;base64,'+b64(await getBuf(sp.bg)),'JPEG',0,0,PW,PH);
+   for(const[k,t]of Object.entries(sp.v)){if(!POS[k]||!String(t??'').trim())continue;const[x,y,sz,b,col,al]=POS[k];
+    doc.setFont(sp.f==='times'?'times':'Inter',b?'bold':'normal');doc.setFontSize(sz);doc.setTextColor(String(t).includes('À COMPLÉTER')?'#ff0000':col);
+    doc.text(String(t),x,y,{align:al==='c'?'center':'left',baseline:'alphabetic'})}
+  }
+  const one=tabs.length===1?tabs[0]:null;const nm={pg:'PG',bl:'BL',facture:'Facture proforma'}[one];
+  const fn=(one==='facture'?`Facture proforma ${FLUX[cur.flux].court} ${cur.fdate?cur.fdate.split('-').reverse().join(''):''}`:one?`${nm} ${cur.dossier||'sans numero'} ${cur.client||''}`:`Dossier ${cur.dossier||'sans numero'} ${cur.client||''}`).trim().replace(/[^\p{L}\p{N} ._-]/gu,'')+'.pdf';
   const url=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);msg.textContent='PDF téléchargé : '+fn;
- }catch(e){msg.textContent=e?.code==='cancelled'||e?.name==='AbortError'?'Téléchargement annulé.':'PDF non créé ('+(e.message||e.code||e)+').'}
+ }catch(e){msg.textContent='PDF non créé ('+(e.message||e)+').'}
 }
+
+/* ---------- Planning des vols ---------- */
+let vols=[],wk=null;
+const lundi=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const FLUXVOL={UU975:'necker',UU276:'biomnis'};
+async function chargerVols(){
+ if(!sb)return;const a=iso(wk),z=new Date(wk);z.setDate(z.getDate()+6);
+ const{data,error}=await sb.from('vols').select('*').gte('date',a).lte('date',iso(z)).order('date').order('heure');
+ if(error){toast('Planning illisible : '+error.message);return}
+ vols=data;renderPlan();
+}
+function renderPlan(){
+ const z=new Date(wk);z.setDate(z.getDate()+6);$('#pWeek').textContent=`Semaine du ${fr(wk)} au ${fr(z)}`;
+ const t=iso(new Date());let html='';
+ for(let i=0;i<7;i++){const d=new Date(wk);d.setDate(d.getDate()+i);const k=iso(d);
+  const vs=vols.filter(v=>v.date===k),ds=all.filter(x=>x.date===k);const pris=new Set();
+  const lab=JOURS[d.getDay()]+' '+fr(d);
+  html+=`<div class="day${k===t?' today':''}"><h3>${esc(lab[0].toUpperCase()+lab.slice(1))}${k===t?' · aujourd’hui':''}</h3>`;
+  if(!vs.length&&!ds.length)html+='<div class="vide">Aucun vol</div>';
+  for(const v of vs){const lies=ds.filter(x=>String(x.vol||'').replace(/\s/g,'').toUpperCase()===String(v.vol).replace(/\s/g,'').toUpperCase());lies.forEach(x=>pris.add(x.id));
+   html+=`<div class="vol"><div class="h">${esc(v.heure||'')}</div><div><b>${esc(v.vol)}</b> ${esc(v.trajet||'')} <span class="n">${esc(v.compagnie||'')}${v.notes?' · '+esc(v.notes):''}</span>
+    <div class="ds">${lies.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.client||'')}</button>`).join('')||'<span class="n">Aucun dossier sur ce vol</span>'}</div></div>
+    <div class="act"><button type="button" data-new="${esc(v.id)}">+ Dossier</button><button type="button" class="ghost" data-delv="${esc(v.id)}" style="color:var(--warn)">Retirer</button></div></div>`}
+  const autres=ds.filter(x=>!pris.has(x.id));
+  if(autres.length)html+=`<div class="ds"><span class="n">Dossiers sans vol au planning :</span>${autres.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.vol||'')} ${esc(x.client||'')}</button>`).join('')}</div>`;
+  html+='</div>';
+ }
+ $('#pDays').innerHTML=html;
+}
+function planning(){flushHist();cur=null;renderList();if(!wk)wk=lundi(new Date());
+ $('#adm').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#plan').classList.remove('hidden');renderPlan();chargerVols();window.scrollTo({top:0})}
+$('#bPlan').onclick=planning;
+$('#pPrev').onclick=()=>{wk.setDate(wk.getDate()-7);chargerVols()};
+$('#pNext').onclick=()=>{wk.setDate(wk.getDate()+7);chargerVols()};
+$('#pToday').onclick=()=>{wk=lundi(new Date());chargerVols()};
+$('#pAddBtn').onclick=()=>{$('#pAdd').classList.toggle('hidden');$('#v_date').value=$('#v_date').value||iso(new Date());$('#v_vol').focus()};
+$('#pAddCancel').onclick=()=>$('#pAdd').classList.add('hidden');
+$('#pAdd').onsubmit=async e=>{e.preventDefault();
+ const v={date:$('#v_date').value,vol:$('#v_vol').value.trim().toUpperCase().replace(/\s/g,''),heure:$('#v_heure').value.trim(),trajet:$('#v_trajet').value.trim().toUpperCase(),compagnie:$('#v_cie').value.trim().toUpperCase(),notes:$('#v_notes').value.trim()};
+ if(!v.date||!v.vol)return;const{error}=await sb.from('vols').insert(v);
+ if(error){toast('Vol non enregistré : '+error.message);return}
+ for(const k of['vol','heure','trajet','notes'])$('#v_'+k).value='';toast('Vol ajouté');wk=lundi(pd(v.date));chargerVols()};
+$('#pDays').onclick=async e=>{
+ const o=e.target.closest('[data-open]');if(o){open(o.dataset.open);return}
+ const n=e.target.closest('[data-new]');if(n){const v=vols.find(x=>x.id===n.dataset.new);if(!v)return;const k=FLUXVOL[v.vol]||'autre';
+  creer(k,{date:v.date,vol:v.vol,heure:v.heure||FLUX[k].d.heure||'',trajet:v.trajet||FLUX[k].d.trajet||''});return}
+ const dv=e.target.closest('[data-delv]');if(dv){const v=vols.find(x=>x.id===dv.dataset.delv);if(!v||!await ask('Retirer ce vol du planning ?',`${v.vol} du ${fr(pd(v.date))}. Les dossiers ne sont pas supprimés.`))return;
+  const{error}=await sb.from('vols').delete().eq('id',v.id);if(error)toast('Refusé : '+error.message);chargerVols()}
+};
 
 /* ---------- Petits outils ---------- */
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),3200)}
@@ -550,7 +690,7 @@ async function loadAdmin(){
   ${c.role==='admin'?`<button type="button" data-a="user" data-id="${esc(c.id)}">Retirer admin</button>`:`<button type="button" data-a="admin" data-id="${esc(c.id)}">Rendre admin</button>`}
   <button type="button" class="ghost" data-a="del" data-id="${esc(c.id)}" style="color:var(--warn)">Supprimer</button>`}</div></td></tr>`}).join('');
 }
-$('#bAdmin').onclick=()=>{cur=null;renderList();$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');loadAdmin()};
+$('#bAdmin').onclick=()=>{flushHist();cur=null;renderList();$('#plan').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');loadAdmin()};
 $('#admClose').onclick=()=>{show()};
 $('#admRows').onclick=async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const c=comptes.find(x=>x.id===b.dataset.id);if(!c)return;
@@ -585,6 +725,7 @@ async function enter(u){
    if(cur&&cur.id===n.id){if(saveT||(n.maj||0)<=(cur.maj||0)){renderList();return}Object.assign(cur,n);fillForm(true);renderPrev()}
    else if(i>=0)all[i]=n;else all.push(n)}
   renderList()}).subscribe();
+ sb.channel('vols').on('postgres_changes',{event:'*',schema:'public',table:'vols'},()=>{if(!$('#plan').classList.contains('hidden'))chargerVols()}).subscribe();
 }
 (async()=>{
  const C=window.AREX_CONFIG||{};

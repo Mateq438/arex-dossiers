@@ -77,3 +77,36 @@ revoke execute on function public.is_admin() from public, anon;
 revoke execute on function public.is_approved() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.is_approved() to authenticated;
+
+-- 5. Historique des modifications
+create table if not exists public.historique (
+  id          bigint generated always as identity primary key,
+  dossier_id  uuid not null,
+  dossier     text,
+  action      text not null,
+  details     jsonb not null default '{}'::jsonb,
+  user_id     uuid default auth.uid(),
+  user_email  text default lower(auth.jwt() ->> 'email'),
+  at          timestamptz not null default now()
+);
+create index if not exists historique_dossier_idx on public.historique (dossier_id, at desc);
+alter table public.historique enable row level security;
+create policy "valide lit historique" on public.historique for select to authenticated using (public.is_approved());
+create policy "valide ecrit historique" on public.historique for insert to authenticated with check (public.is_approved() and user_id = auth.uid());
+
+-- 6. Planning des vols
+create table if not exists public.vols (
+  id uuid primary key default gen_random_uuid(), date date not null, vol text not null,
+  heure text, trajet text, compagnie text, notes text, created_at timestamptz not null default now()
+);
+create index if not exists vols_date_idx on public.vols (date);
+alter table public.vols enable row level security;
+create policy "valide lit vols" on public.vols for select to authenticated using (public.is_approved());
+create policy "valide cree vols" on public.vols for insert to authenticated with check (public.is_approved());
+create policy "valide modifie vols" on public.vols for update to authenticated using (public.is_approved()) with check (public.is_approved());
+create policy "valide supprime vols" on public.vols for delete to authenticated using (public.is_approved());
+do $$ begin alter publication supabase_realtime add table public.vols; exception when duplicate_object then null; end $$;
+
+-- 7. Un n° de dossier ne peut exister qu'une fois
+create unique index if not exists dossiers_numero_unique on public.dossiers (upper(data ->> 'dossier'))
+  where coalesce(data ->> 'dossier', '') <> '';

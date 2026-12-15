@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dossiers transit AREX</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0d1420);--card:light-dark(#fff,#151f2e);--ink:light-dark(#14202e,#e6edf6);--mute:light-dark(#5b6b7d,#93a3b6);--line:light-dark(#d9e2ec,#26354a);--blue:#1565c0;--blue2:light-dark(#e3eefb,#17304f);--warn:light-dark(#b3261e,#ff8a80);--warnbg:light-dark(#fdecea,#3a1c1c);--ok:light-dark(#1b7a3d,#7bd69a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;min-height:40px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.ghost{border-color:transparent;background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:8px 10px;font-size:16px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+h1,h2,h3{line-height:1.1;margin:0}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--blue) 0 45%,var(--bg) 45%)}
+#auth .card{background:var(--card);border-radius:16px;padding:28px;width:100%;max-width:400px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+#auth .card img{height:46px;display:block;margin:0 auto 14px}
+#auth h2{font-size:24px;text-align:center;margin-bottom:4px}
+#auth .sub{text-align:center;color:var(--mute);margin:0 0 18px;font-size:14px}
+#auth form{padding:0;display:grid;gap:12px}
+#auth .pri{width:100%;min-height:46px}
+#aLinks{display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+#aLinks button{color:var(--blue);padding:6px 4px;min-height:36px;font-size:14px}
+#aMsg{font-size:14px;color:var(--mute);min-height:20px;text-align:center}
+#who{font-size:13px;opacity:.9}
+</style>
+<div id="auth" class="hidden"><div class="card">
+ <img src="assets/logo.jpg" alt="AREX Cargo Services">
+ <h2 id="aTitle">Connexion</h2><p class="sub">Dossiers transit · AREX Réunion</p>
+ <form id="aForm"><input type="hidden" id="aMode" value="login">
+  <div><label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" placeholder="prenom.nom@arex.re" required></div>
+  <div><label for="aPw">Mot de passe</label><input id="aPw" type="password" autocomplete="current-password"></div>
+  <button class="pri" id="aGo" type="submit">Se connecter</button>
+  <div id="aMsg" role="status"></div>
+ </form>
+ <div id="aLinks"></div>
+</div></div>
+<div id="app" class="hidden">
+
+<style>
+header{background:var(--blue);color:#fff}
+header .in{max-width:1400px;margin:auto;padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header .logo{background:#fff;border-radius:8px;padding:6px 10px;height:46px;display:flex;align-items:center}
+header .logo img{height:32px}
+header h1{font-size:22px;font-weight:700}
+header p{margin:0;opacity:.85;font-size:13px}
+header .sp{flex:1}
+header button.pri{background:#fff;color:var(--blue);border-color:#fff}
+#sync{font-size:12px;opacity:.85}
+</style>
+<header><div class="in">
+  <div class="logo"><img src="assets/logo.jpg" alt="AREX Cargo Services"></div>
+  <div><h1>Dossiers transit</h1><p>Export aérien · AREX Réunion</p></div>
+  <div class="sp"></div>
+  <span id="sync">Connexion…</span>
+  <button class="pri" id="bNew">+ Nouveau dossier</button>
+  <span id="who"></span><button class="ghost" id="bOut" style="color:#fff">Déconnexion</button>
+</div></header>
+
+<style>
+main{max-width:1400px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px}
+#list{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+@media(max-width:900px){#list{position:static;max-height:none}}
+#list .top{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+#chips{display:flex;gap:6px;flex-wrap:wrap}
+#chips button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:99px}
+#chips button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+#rows{overflow:auto;padding:6px}
+.row{display:block;width:100%;text-align:left;border:0;border-radius:9px;padding:10px 12px;background:transparent;margin-bottom:2px}
+.row:hover{background:var(--blue2)}
+.row[aria-current=true]{background:var(--blue2);box-shadow:inset 3px 0 0 var(--blue)}
+.row b{font-size:15px}.row .m{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.t-warn{background:var(--warnbg);color:var(--warn)}.t-ok{background:light-dark(#e6f4ea,#173222);color:var(--ok)}.t-done{background:var(--blue2);color:var(--blue)}
+#empty{padding:24px;text-align:center;color:var(--mute)}
+</style>
+<main>
+<aside class="panel" id="list">
+  <div class="top">
+    <input id="q" type="search" placeholder="Chercher : n° dossier, LTA, client…" aria-label="Chercher">
+    <div id="chips"></div>
+  </div>
+  <div id="rows"></div>
+</aside>
+
+<style>
+#work{display:grid;gap:16px}
+#welcome{padding:40px 24px;text-align:center}
+#welcome h2{font-size:30px;margin-bottom:10px}
+#welcome p{color:var(--mute);max-width:520px;margin:0 auto 18px}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;text-align:left}
+.flow{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);text-align:left;min-height:110px}
+.flow:hover{border-color:var(--blue)}
+.flow b{display:block;font-size:16px;color:var(--blue);margin-bottom:4px}.flow span{font-size:13px;color:var(--mute)}
+#ed{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1250px){#ed{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:26px}.bar .sp{flex:1}
+.bar small{color:var(--mute);display:block;font-size:13px}
+form{padding:4px 16px 16px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 4px}
+legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-bottom:10px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.full{grid-column:1/-1}
+.miss input,.miss textarea{border-color:var(--warn);background:var(--warnbg)}
+.filled input,.filled textarea{border-color:var(--ok);box-shadow:0 0 0 2px light-dark(#cdebd6,#1d3a27)}
+#mailbox textarea{min-height:110px}
+#mailmsg{font-size:13px;color:var(--mute);margin-top:6px}
+.hint{font-size:12px;color:var(--mute);margin-top:2px}
+</style>
+<section id="work">
+  <div class="panel" id="welcome">
+    <h2>Quel dossier ouvrir ?</h2>
+    <p>Choisis un flux : les infos habituelles se remplissent seules. Complète ensuite la date, la LTA, le RCA, le poids et les sachets.</p>
+    <div class="flows" id="flows"></div>
+  </div>
+
+  <div id="ed" class="hidden">
+    <div class="panel">
+      <div class="bar">
+        <div><h2 id="eTitle"></h2><small id="eSub"></small></div>
+        <div class="sp"></div>
+        <select id="fStatut" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="envoye">Envoyé</option><option value="clos">Clôturé</option></select>
+        <button class="ghost" id="bDel" title="Supprimer le dossier">Supprimer</button>
+      </div>
+      <form id="form" autocomplete="off">
+        <fieldset><legend>Dossier</legend><div class="g">
+          <div data-f="dossier"><label for="f_dossier">N° dossier</label><input id="f_dossier" placeholder="ND2026440"></div>
+          <div data-f="client"><label for="f_client">Client</label><input id="f_client"></div>
+          <div data-f="date"><label for="f_date">Date de départ</label><input id="f_date" type="date"></div>
+          <div data-f="vol"><label for="f_vol">Vol</label><input id="f_vol" placeholder="UU975"></div>
+          <div data-f="heure"><label for="f_heure">Heure</label><input id="f_heure" placeholder="20h40"></div>
+          <div data-f="trajet"><label for="f_trajet">Trajet</label><input id="f_trajet" placeholder="RUN / CDG"></div>
+          <div data-f="lta"><label for="f_lta">LTA</label><input id="f_lta" placeholder="760 / 1065 4184"></div>
+          <div data-f="rca"><label for="f_rca">RCA</label><input id="f_rca" placeholder="000397728"></div>
+          <div data-f="hawb"><label for="f_hawb">HAWB</label><input id="f_hawb"></div>
+          <div data-f="operation"><label for="f_operation">Enlèvement / livraison</label><select id="f_operation"><option value="enlevement">Enlèvement</option><option value="livraison">Livraison</option></select></div>
+          <div data-f="expediteur"><label for="f_expediteur">Expéditeur</label><input id="f_expediteur"></div>
+          <div data-f="destinataire"><label for="f_destinataire">Destinataire</label><input id="f_destinataire"></div>
+          <div data-f="fournisseur" class="full"><label for="f_fournisseur">Fournisseur</label><input id="f_fournisseur"></div>
+        </div></fieldset>
+        <fieldset><legend>Marchandise</legend><div class="g g3">
+          <div data-f="colis"><label for="f_colis">Colis</label><input id="f_colis" inputmode="numeric"></div>
+          <div data-f="poids"><label for="f_poids">Poids (kg)</label><input id="f_poids" inputmode="decimal"></div>
+          <div data-f="volume"><label for="f_volume">Volume (m³)</label><input id="f_volume" inputmode="decimal"></div>
+          <div data-f="nature" class="full"><label for="f_nature">Nature</label><input id="f_nature"></div>
+          <div data-f="nature2" class="full"><label for="f_nature2">Détail (sans poids)</label><input id="f_nature2" placeholder="(DONT 35 KG DRY ICE)"></div>
+          <div data-f="hs" class="full"><label for="f_hs">HS code</label><input id="f_hs"></div>
+          <div data-f="obs" class="full"><label for="f_obs">Observations / n° de sachets</label><textarea id="f_obs" rows="2" placeholder="Une ligne par sachet"></textarea></div>
+        </div></fieldset>
+        <fieldset><legend>Bon de livraison</legend><div class="g">
+          <div data-f="bl_adr" class="full"><label for="f_bl_adr">Adresse de livraison</label><textarea id="f_bl_adr" rows="4"></textarea></div>
+          <div data-f="bl_ct" class="full"><label for="f_bl_ct">Contact</label><textarea id="f_bl_ct" rows="2"></textarea></div>
+          <div data-f="bl_ins" class="full"><label for="f_bl_ins">Instructions de livraison</label><textarea id="f_bl_ins" rows="2"></textarea><div class="hint">« {LENDEMAIN} » devient le jour suivant le départ, ex. mardi 15/12/2026.</div></div>
+        </div></fieldset>
+        <fieldset><legend>Facture proforma</legend><div class="g">
+          <div data-f="fdate"><label for="f_fdate">Date de la facture</label><input id="f_fdate" type="date"></div>
+          <div><label>N° de facture</label><input id="f_fnum" disabled></div>
+        </div></fieldset>
+      </form>
+    </div>
+
+    <div class="panel" id="prev">
+</div>
+  </div>
+</section>
+</main>
+</div>
+
+<style>
+#prev .tabs{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+#prev .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-weight:600;color:var(--mute);flex:none}
+#prev .tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+#todo{margin:12px 16px 0;padding:10px 14px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:14px}
+#todo.ok{background:light-dark(#e6f4ea,#173222);color:var(--ok)}
+#todo ul{margin:4px 0 0;padding-left:18px}
+.acts{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;align-items:center}
+.acts span{font-size:13px;color:var(--mute)}
+#stage{padding:0 16px 16px;overflow:hidden}
+#scaler{transform-origin:0 0}
+.sheet{width:794px;height:1123px;background:#fff center/100% 100% no-repeat;color:#000;box-shadow:0 2px 14px rgba(0,0,0,.18);position:relative;overflow:hidden}
+.sheet span{position:absolute;white-space:nowrap;line-height:1}
+.simar td{font-size:15px}
+#simarT{width:100%;border-collapse:collapse}
+#simarT td{border-bottom:1px solid var(--line);padding:9px 8px}
+#simarT td:first-child{color:var(--mute);width:38%}
+#simarT td:last-child{text-align:right;width:70px}
+#simarT button{min-height:32px;padding:3px 10px;font-size:13px}
+.chk label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;padding:9px 0;border-bottom:1px solid var(--line)}
+.chk input{width:20px;height:20px;flex:none;margin-top:2px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+
+<style>
+#dlg{position:fixed;inset:0;background:rgba(10,20,35,.45);display:grid;place-items:center;padding:16px;z-index:9}
+#dlg .box{background:var(--card);border-radius:14px;padding:20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#dlg h3{font-size:20px;margin-bottom:8px}#dlg p{color:var(--mute);margin:0 0 16px}
+#dlg .b{display:flex;gap:8px;justify-content:flex-end}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#14202e;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10}
+</style>
+<div id="dlg" class="hidden" role="dialog" aria-modal="true"><div class="box"><h3 id="dT"></h3><p id="dP"></p><div class="b"><button id="dNo">Annuler</button><button class="pri" id="dYes">Confirmer</button></div></div></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const pd=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fr=d=>d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear():'';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const num=s=>{const n=parseFloat(String(s||'').replace(',','.'));return isNaN(n)?null:n};
+const f2=n=>n==null?'':n.toFixed(2).replace('.',',');
+const f3=n=>n==null?'':n.toFixed(3).replace('.',',');
+
+/* Flux habituels : valeurs reprises du skill dossier-transit-arex */
+const FLUX={
+ necker:{nom:'CHU FG — GHSR → Hôpital Necker',court:'Necker',info:'CDG · UU975 20h40 · +4°C · enlèvement',
+  d:{client:'CHU FG',vol:'UU975',heure:'20h40',trajet:'RUN / CDG',expediteur:'AREX REUNION',destinataire:'HOPITAL NECKER',fournisseur:'GHSR',operation:'enlevement',colis:'1',poids:'5',volume:'0,030',nature:'UN3373 // +4°C',nature2:'',hs:'30 01 90 20 00',hawb:'',
+   bl_adr:'HOPITAL NECKER - ENFANTS MALADES\nLABORATOIRE ANAPATH\n149 Rue de Sèvres\n75743 PARIS CEDEX 15\nFrance',bl_ct:'Clarisse LEFRANC - Cadre de Santé\n01 44 49 50 03\n01 44 49 49 91',bl_ins:'Livraison le plus tôt possible le {LENDEMAIN}\nRéception des prélèvements de 8h30 à 17h30'},
+  facture:{shipper:['CHU REUNION','SITE DU GHSR','Laboratoire Anatomie et Cytologie Pathologiques – UF4660','Pôle Biologie Pathologie','Avenue du Président Mitterrand','97448 Saint Pierre cedex','REUNION','Tél : 02 62 35 90 62 / 02 62 71 76 23'],consignee:['HOPITAL NECKER – Enfants Malades','Laboratoire Anatomie et Cytologie Pathologiques','149 rue de Sèvres','75743 Paris cedex 15','Tél : 01 44 49 50 03 ou 01 44 49 49 91'],hs:'30 01 90 20 00',qte:'1',desc:'BIOLOGICAL SUBSTANCE, CAT B, UN3373',val:'5,00 €',pied:'Not for Veterinary Use. Not of biological origin. Non-Infectious, Non-Hazardous. For Clinical Trial Use only.'},
+  simar:{dest:'PARIS CHARLES-DE-GAULLE (CDG)',com:'MERCI DE STOCKER EN CHAMBRE FROIDE +4°C SVP',desc:'BIOLOGICAL SUBSTANCE (UN3373) // +4°C',type:'DIVERS',classe:'Non dangereux',volume:'0'},
+  surete:null,
+  mailAide:"Mail de l'équipe des techniciens du labo d'anatomopathologie du CHU sud : la date d'enlèvement = date du vol UU975 ; les « numéros d'examen » (ex. 26S10288) sont les n° de sachets. Sur la LTA : poids taxable arrondi (ex. 4,97 → 5), date du vol sur la ligne « UU975 14DEC »."},
+ biomnis:{nom:'BIOMNIS — AREX → LBM Mayo Bio DZA',court:'Mayotte',info:'DZA · UU276 15h50 · dry ice · livraison',
+  d:{client:'BIOMNIS',vol:'UU276',heure:'15h50',trajet:'RUN / DZA',expediteur:'AREX REUNION',destinataire:'LBM MAYO BIO DZA',fournisseur:'AREX REUNION',operation:'livraison',colis:'1',poids:'36',volume:'0,073',nature:'UN1845 // DRY ICE',nature2:'',hs:'28 11 21 00 00',hawb:'',
+   bl_adr:'LBM MAYO BIO SITE CANANGA PT\nZone Industrielle - Route SPPM\nKAWÉNI - CANANGA\n97600 MAMOUDZOU\nMAYOTTE',bl_ct:'Mr BONNAVE\n02 69 63 00 00',bl_ins:'Livraison le plus tôt possible le {LENDEMAIN}'},
+  facture:{shipper:['AREX REUNION','Ilot 1 – Bâtiment 10','PAE La Mare','97438 SAINTE-MARIE','REUNION','Tél : 02 62 50 00 22'],consignee:['LBM MAYO SITE CANANGA PT','Zone Industrielle – Route SPPM','KAWENI - CANANGA','97600 MAMOUDZOU - MAYOTTE','Tél : 02 69 63 00 00'],hs:'28 11 21 00 00',qte:'35 KG',desc:'DRY ICE – UN1845',val:'30,00 €',pied:''},
+  simar:null,
+  surete:['Déposant : JOACHIM Samuel (n° BPYVT84J1, valable jusqu’au 10/03/2034)','Total poids 36 kg · quantité 1 · carton','Dimensions 52 × 40 × 35 cm','1 FIBREBOARD BOX – UN1845 / 1 BOX WITH 35 NET WEIGHT DRY ICE (UN1845)','Destinataire : SIFA MAYOTTE c/o LBM MAYO BIO SITE CANANGA PT, Dzaoudzi','Transporteur : AIR AUSTRAL · destination DZA'],
+  mailAide:"Mail de réservation envoyé à Air Austral : « colis de 36 KG (dont 35 KG de dry ice) … vol UU276 du mardi 15/12/2026 à 15h50 ». La réponse donne la LTA (« En PJ la LTA 760-10654114 »)."},
+ autre:{nom:'Autre / nouveau flux',court:'Autre',info:'Formulaire vide',d:{operation:'livraison',expediteur:'AREX REUNION'},facture:null,simar:null,surete:null,mailAide:''}
+};
+const CHAMPS=['dossier','client','date','vol','heure','trajet','lta','rca','hawb','operation','expediteur','destinataire','fournisseur','colis','poids','volume','nature','nature2','hs','obs','bl_adr','bl_ct','bl_ins','fdate'];
+const REQUIS={dossier:'N° de dossier',client:'Client',date:'Date de départ',lta:'LTA',rca:'RCA',destinataire:'Destinataire',colis:'Nombre de colis',poids:'Poids',bl_adr:'Adresse de livraison'};
+
+let sb=null,me=null,ready=false;
+let all=[],cur=null,tab='pg',filt='cours',saveT=null,local=false;
+
+/* ---------- Liste ---------- */
+const FILTRES=[['cours','En cours'],['envoye','Envoyés'],['clos','Clôturés'],['tous','Tous']];
+$('#chips').innerHTML=FILTRES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===filt}">${l}</button>`).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.k;for(const x of $('#chips').children)x.setAttribute('aria-pressed',x===b);renderList()};
+$('#q').oninput=()=>renderList();
+
+function manque(d){
+ const m=[];for(const[k,l]of Object.entries(REQUIS))if(!String(d[k]||'').trim())m.push(l);
+ if(d.flux==='necker'&&!lines(d.obs).length)m.push('N° des sachets');
+ return m;
+}
+function renderList(){
+ const q=$('#q').value.trim().toLowerCase();
+ const v=all.filter(d=>(filt==='tous'||(d.statut||'cours')===filt)&&(!q||[d.dossier,d.lta,d.client,d.destinataire,FLUX[d.flux]?.court].join(' ').toLowerCase().includes(q)))
+  .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.cree||0)-(a.cree||0));
+ $('#rows').innerHTML=v.length?v.map(d=>{const m=manque(d).length;const st=d.statut||'cours';
+  return `<button type="button" class="row" data-id="${esc(d.id)}" aria-current="${cur&&cur.id===d.id}"><b>${esc(d.dossier||'Sans n°')}</b> · ${esc(d.client||FLUX[d.flux]?.court||'')}
+  <div class="m"><span>${esc(fr(pd(d.date))||'date ?')} · ${esc(d.trajet||'')}</span>${st!=='cours'?`<span class="tag t-done">${st==='envoye'?'Envoyé':'Clôturé'}</span>`:m?`<span class="tag t-warn">${m} à compléter</span>`:'<span class="tag t-ok">Complet</span>'}</div></button>`}).join('')
+  :`<div id="empty">${all.length?'Aucun dossier ici.':'Aucun dossier pour l’instant.<br>Clique sur « Nouveau dossier ».'}</div>`;
+}
+$('#rows').onclick=e=>{const b=e.target.closest('.row');if(b)open(b.dataset.id)};
+
+/* ---------- Création ---------- */
+$('#flows').innerHTML=Object.entries(FLUX).map(([k,f])=>`<button type="button" class="flow" data-k="${k}"><b>${esc(f.nom)}</b><span>${esc(f.info)}</span></button>`).join('');
+$('#flows').onclick=e=>{const b=e.target.closest('.flow');if(b)creer(b.dataset.k)};
+$('#bNew').onclick=()=>{cur=null;show();renderList();};
+
+function creer(k){
+ const f=FLUX[k],t=new Date();
+ const d={id:crypto.randomUUID(),flux:k,statut:'cours',cree:Date.now(),date:iso(t),fdate:'',obs:'',dossier:'',rca:'',lta:'',...f.d,checks:{}};
+ all.push(d);cur=d;save(true);show();renderList();
+ toast('Dossier créé : colle le mail ou complète les champs');
+}
+
+/* ---------- Édition ---------- */
+function show(){
+ $('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
+ if(!cur)return;fillForm();renderPrev();
+}
+function open(id){cur=all.find(d=>d.id===id)||null;$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
+function fillForm(skipFocused){
+ for(const k of CHAMPS){const el=$('#f_'+k);if(!el||(skipFocused&&el===document.activeElement))continue;el.value=cur[k]??''}
+ $('#fStatut').value=cur.statut||'cours';
+ $('#eTitle').textContent=cur.dossier||'Nouveau dossier';
+ $('#eSub').textContent=FLUX[cur.flux]?.nom||'';
+ $('#f_fnum').value=cur.fdate?cur.fdate.split('-').reverse().join(''):'';
+ const m=new Set(manque(cur));
+ for(const[k,l]of Object.entries(REQUIS))$(`[data-f="${k}"]`)?.classList.toggle('miss',m.has(l));
+ $('[data-f="obs"]').classList.toggle('miss',m.has('N° des sachets'));
+}
+$('#form').addEventListener('input',e=>{
+ const k=e.target.id.replace('f_','');if(!CHAMPS.includes(k)||!cur)return;
+ cur[k]=e.target.value;e.target.closest('[data-f]')?.classList.remove('filled');
+ $('#eTitle').textContent=cur.dossier||'Nouveau dossier';
+ $('#f_fnum').value=cur.fdate?cur.fdate.split('-').reverse().join(''):'';
+ const m=new Set(manque(cur));for(const[kk,l]of Object.entries(REQUIS))$(`[data-f="${kk}"]`)?.classList.toggle('miss',m.has(l));
+ $('[data-f="obs"]').classList.toggle('miss',m.has('N° des sachets'));
+ renderPrev();renderList();save();
+});
+$('#form').addEventListener('submit',e=>e.preventDefault());
+$('#fStatut').onchange=e=>{cur.statut=e.target.value;save(true);renderList()};
+$('#bDel').onclick=async()=>{
+ if(!await ask('Supprimer ce dossier ?',`Le dossier ${cur.dossier||'sans n°'} sera retiré pour toute l’équipe.`))return;
+ const id=cur.id;all=all.filter(d=>d.id!==id);cur=null;show();renderList();
+ if(sb){const{error}=await sb.from('dossiers').delete().eq('id',id);if(error)toast('Suppression refusée : '+error.message)}
+};
+
+/* ---------- Sauvegarde partagée ---------- */
+function save(now){
+ clearTimeout(saveT);const d=cur;if(!d)return;
+ if(!sb){$('#sync').textContent='Hors ligne';return}
+ const go=async()=>{saveT=null;d.maj=Date.now();const{id,...data}=d;
+  const{error}=await sb.from('dossiers').upsert({id,data,statut:d.statut||'cours',updated_at:new Date().toISOString()});
+  if(error){$('#sync').textContent='Non enregistré';toast('Enregistrement refusé : '+error.message)}else $('#sync').textContent='Enregistré'};
+ $('#sync').textContent='Enregistrement…';
+ if(now)go();else saveT=setTimeout(go,700);
+}
+
+/* ---------- Documents ---------- */
+const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté']];
+function lendemain(d){const x=pd(d.date);if(!x)return 'À COMPLÉTER';x.setDate(x.getDate()+1);return JOURS[x.getDay()]+' '+fr(x)}
+const v=(s,fb='À COMPLÉTER')=>String(s||'').trim()?esc(s):`<span class="red">${fb}</span>`;
+function volJour(d){const x=pd(d.date);return `${esc(d.vol||'')}/${x?String(x.getDate()).padStart(2,'0'):'..'} - ${esc(d.heure||'')} - ${esc(d.trajet||'')}`}
+const POS={"G1":[500.32,50.43,17.6,1,"#000000","c"],"E6":[420.64,113.73,16.01,1,"#000000","c"],"E10":[420.62,164.21,11.2,0,"#000000","c"],"F15":[377.78,222.26,11.2,1,"#000000","l"],"F16":[377.78,242.42,11.2,1,"#000000","l"],"A19":[157.45,311.61,22.41,1,"#000000","c"],"E19":[420.63,311.61,22.41,1,"#ff0000","c"],"B23":[121.98,343.81,11.2,0,"#002060","l"],"F23":[377.78,343.81,11.2,0,"#ff0000","l"],"C25":[206.45,373.06,11.2,0,"#002060","l"],"A31":[119.97,455.34,9.59,0,"#000000","c"],"C31":[322.72,455.34,9.59,1,"#ff0000","c"],"G31":[500.28,455.34,9.59,0,"#000000","c"],"C33":[322.72,478.38,9.59,0,"#000000","c"],"C35":[322.75,501.42,9.59,1,"#000000","c"],"C37":[206.45,529.58,8.8,0,"#000000","l"],"A39":[119.99,557.77,16.01,1,"#000000","c"],"G39":[500.32,547.5,9.59,1,"#000000","c"],"G41":[500.28,567.0,9.59,1,"#000000","c"],"A59":[35.1,784.27,8.8,1,"#000000","l"],"A60":[35.1,795.79,8.8,1,"#000000","l"],"A61":[35.1,807.06,8.8,1,"#000000","l"],"E67":[420.65,100.01,14.4,1,"#ff0000","c"],"E68":[420.63,112.46,8.8,1,"#000000","c"],"E69":[420.62,123.95,8.8,0,"#000000","c"],"E70":[420.66,135.95,8.8,0,"#000000","c"],"E71":[420.64,147.95,8.8,1,"#000000","c"],"E72":[281.31,159.85,8.8,0,"#000000","l"],"F74":[377.78,183.37,8.8,1,"#000000","l"],"F75":[377.78,195.36,8.8,0,"#000000","l"],"F76":[377.78,207.36,8.8,0,"#000000","l"],"F77":[377.78,219.36,8.8,0,"#000000","l"],"A79":[35.1,242.4,8.8,0,"#000000","l"],"A80":[35.1,253.92,8.8,0,"#000000","l"],"A81":[35.1,265.44,8.8,0,"#000000","l"],"B82":[121.98,277.77,8.8,0,"#000000","l"],"F82":[377.78,277.77,8.8,0,"#000000","l"],"B84":[121.98,301.29,8.8,0,"#000000","l"],"F84":[377.78,301.29,8.8,0,"#000000","l"],"B86":[121.98,324.33,8.8,0,"#000000","l"],"F86":[377.78,324.33,8.8,0,"#000000","l"],"A91":[119.97,392.41,9.59,0,"#000000","c"],"C91":[322.75,392.41,9.59,1,"#ff0000","c"],"G91":[500.32,392.11,8.8,0,"#000000","c"],"C93":[322.73,415.15,8.8,0,"#000000","c"],"C95":[322.75,438.19,8.8,1,"#000000","c"],"C97":[322.75,461.23,8.8,1,"#000000","c"],"A101":[119.94,510.49,9.59,1,"#000000","c"],"G101":[500.33,502.98,8.8,0,"#000000","c"],"G102":[500.29,517.38,8.8,0,"#000000","c"],"A104":[35.1,541.53,8.8,1,"#000000","l"],"A105":[35.1,553.05,8.8,1,"#000000","l"],"A106":[35.1,564.57,8.8,1,"#000000","l"],"F90_necker":[297.73,76.9,20.0,1,"#000000","c"],"F91_necker":[56.8,107.7,12.0,0,"#000000","l"],"F90_biomnis":[297.73,76.9,20.0,1,"#000000","c"],"F91_biomnis":[56.8,107.7,12.0,0,"#000000","l"]};
+const PW=595.304,PH=841.89,K=794/PW;
+const AC=x=>String(x??'').trim()?String(x):'À COMPLÉTER';
+function volTxt(d){const x=pd(d.date);return `${d.vol||''}/${x?String(x.getDate()).padStart(2,'0'):'..'} - ${d.heure||''} - ${d.trajet||''}`}
+function spec(d,t){
+ const o=lines(d.obs),p=num(d.poids),hs=d.hs?'HS CODE : '+d.hs:'';
+ if(t==='pg')return{bg:d.operation==='enlevement'?'assets/pg_enl.jpg':'assets/pg_liv.jpg',f:'inter',v:{G1:AC(d.dossier),E6:AC(d.client),E10:AC(fr(pd(d.date))),F15:volTxt(d),F16:AC(d.rca),A19:AC(d.lta),E19:d.hawb,B23:d.expediteur,F23:d.destinataire,C25:d.fournisseur,A31:d.colis,C31:d.nature,G31:f2(p),C33:d.nature2,C35:hs,A39:d.colis,G39:f2(p),G41:d.volume,A59:o[0],A60:o[1],A61:o[2]}};
+ if(t==='bl'){const a=lines(d.bl_adr),c=lines(d.bl_ct),i=lines(d.bl_ins).map(l=>l.replace('{LENDEMAIN}',lendemain(d)));const v={B82:AC(d.dossier),F82:d.expediteur,B84:AC(d.lta),F84:d.fournisseur,B86:d.hawb,F86:d.destinataire,A91:d.colis,C91:d.nature,G91:f2(p),C93:d.nature2,C95:hs,A101:d.colis,G101:f2(p),G102:d.volume,A104:o[0],A105:o[1],A106:o[2]};
+  ['E67','E68','E69','E70','E71','E72'].forEach((k,n)=>v[k]=a[n]);['F74','F75','F76','F77'].forEach((k,n)=>v[k]=c[n]);['A79','A80','A81'].forEach((k,n)=>v[k]=i[n]);return{bg:'assets/bl.jpg',f:'inter',v}}
+ if(t==='facture'){if(!FLUX[d.flux].facture)return null;const x=pd(d.fdate);return{bg:'assets/f_'+d.flux+'.jpg',f:'times',v:{['F90_'+d.flux]:'FACTURE/INVOICE N° '+(x?d.fdate.split('-').reverse().join(''):'À COMPLÉTER'),['F91_'+d.flux]:'Date : '+(x?fr(x):'À COMPLÉTER')}}}
+}
+function sheet(sp){
+ if(!sp)return `<p class="note" style="padding:16px">Pas de modèle de facture enregistré pour ce flux.</p>`;
+ const B=sp.f==='times'?0.8375:0.8633,fam=sp.f==='times'?'"Liberation Serif","Times New Roman",Times,serif':'Inter,Arial,sans-serif';
+ return `<div class="sheet" style="background-image:url(${sp.bg});font-family:${fam}">${Object.entries(sp.v).filter(([k,t])=>POS[k]&&String(t??'').trim()).map(([k,t])=>{const[x,y,sz,b,col,al]=POS[k];const red=t==='À COMPLÉTER'||String(t).includes('À COMPLÉTER');
+  return `<span style="left:${(x*K).toFixed(1)}px;top:${((y-sz*B)*K).toFixed(1)}px;font-size:${(sz*K).toFixed(2)}px;font-weight:${b?700:400};color:${red?'#ff0000':col};${al==='c'?'transform:translateX(-50%)':''}">${esc(t)}</span>`}).join('')}</div>`;
+}
+function simarRows(d){
+ const s=FLUX[d.flux].simar||{};
+ return [['Réclamateur','AREX REUNION'],['Compagnie','AIR AUSTRAL'],['LTA / AWB',String(d.lta||'').replace(/\D/g,'')],['Destination',s.dest||''],['Commentaire',s.com||''],['Description',s.desc||''],['Qté',d.colis||''],['Poids (kg)',d.poids||''],['Volume (m³)',s.volume??''],['Type de marchandise',s.type||''],['Classe de dangereux',s.classe||'']];
+}
+function docSimar(d){
+ const known=!!FLUX[d.flux].simar;
+ return `<div style="padding:16px"><h3 style="font-size:20px;margin-bottom:4px">Infos à saisir dans SIMAR</h3><p class="note" style="margin:0 0 10px">Recopie chaque ligne dans l’écran SIMAR. Le RCA est donné par SIMAR : reporte-le ensuite dans le dossier.${known?'':' <b style="color:var(--warn)">Ce flux n’a pas encore de fiche SIMAR enregistrée : complète les champs vides et vérifie la classe (la dry ice UN1845 est une marchandise dangereuse).</b>'}</p>
+ <table id="simarT">${simarRows(d).map(([k,val],i)=>`<tr><td>${esc(k)}</td><td><b>${val?esc(val):'<span style="color:var(--warn)">À COMPLÉTER</span>'}</b></td><td>${val?`<button type="button" data-copy="${i}">Copier</button>`:''}</td></tr>`).join('')}</table></div>`;
+}
+function docSurete(d){
+ const s=FLUX[d.flux].surete;
+ if(!s)return `<div style="padding:16px"><h3 style="font-size:20px">Bon de sûreté</h3><p class="note">Pas de bon de sûreté enregistré pour ce flux.</p></div>`;
+ const ck=d.checks||{};
+ const items=[`Changer la LTA : mettre <b>${v(d.lta)}</b> en haut de la page 1 (« Identifiant unique pour l’expédition »)`,...s.map(esc)];
+ return `<div style="padding:16px" class="chk"><h3 style="font-size:20px;margin-bottom:4px">Bon de sûreté RAS / SA ARRG</h3><p class="note" style="margin:0 0 6px">Sur le bon de sûreté, seule la LTA change. Coche chaque point une fois vérifié.${num(d.poids)!=null&&num(d.poids)!==36?` <b style="color:var(--warn)">Attention : le poids du dossier (${esc(d.poids)} kg) n’est pas celui du bon (36 kg).</b>`:''}</p>
+ ${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}" ${ck[i]?'checked':''}><span>${i?'Vérifier — ':''}${t}</span></label>`).join('')}</div>`;
+}
+function renderPrev(){
+ if(!cur)return;
+ const m=manque(cur);
+ const isDoc=['pg','bl','facture'].includes(tab);
+ const body=isDoc?sheet(spec(cur,tab)):tab==='simar'?docSimar(cur):docSurete(cur);
+ const name={pg:'PG',bl:'BL',facture:'Facture proforma'}[tab];
+ $('#prev').innerHTML=`<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>
+ <div id="todo" class="${m.length?'':'ok'}">${m.length?`<b>À compléter :</b><ul>${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<b>Rien à compléter.</b>'}</div>
+ ${isDoc?`<div class="acts"><button type="button" class="pri" id="bPdf">Télécharger le ${name} en PDF</button><span id="pdfMsg"></span></div><div id="stage"><div id="scaler">${body}</div></div>`:body}`;
+ if(isDoc)fit();
+}
+function fit(){const st=$('#stage'),sc=$('#scaler');if(!st||!sc)return;const w=st.clientWidth-32;const k=Math.min(1,w/794);sc.style.transform=`scale(${k})`;sc.style.height='';st.style.height=(sc.scrollHeight*k+16)+'px'}
+const ro=new ResizeObserver(()=>fit());ro.observe($('#prev'));
+$('#prev').addEventListener('click',async e=>{
+ const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderPrev();return}
+ const c=e.target.closest('[data-copy]');if(c){const val=simarRows(cur)[+c.dataset.copy][1];try{await navigator.clipboard.writeText(val);c.textContent='Copié ✓'}catch{c.textContent='Copie refusée'}return}
+ if(e.target.id==='bPdf')pdf();
+});
+$('#prev').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;cur.checks={...(cur.checks||{}),[c.dataset.ck]:c.checked};save(true)});
+
+let FONTS=null;
+const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+async function getBuf(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' introuvable');return r.arrayBuffer()}
+async function pdf(){
+ const msg=$('#pdfMsg');
+ if(!window.jspdf){msg.textContent='Outil PDF non chargé, recharge la page.';return}
+ const sp=spec(cur,tab);if(!sp)return;
+ msg.textContent='Création du PDF…';
+ try{
+  if(!FONTS)FONTS={r:b64(await getBuf('assets/Inter-Regular.ttf')),b:b64(await getBuf('assets/Inter-Bold.ttf'))};
+  const bg='data:image/jpeg;base64,'+b64(await getBuf(sp.bg));
+  const doc=new jspdf.jsPDF({unit:'pt',format:[PW,PH],compress:true});
+  doc.addFileToVFS('assets/Inter-Regular.ttf',FONTS.r);doc.addFont('assets/Inter-Regular.ttf','Inter','normal');
+  doc.addFileToVFS('assets/Inter-Bold.ttf',FONTS.b);doc.addFont('assets/Inter-Bold.ttf','Inter','bold');
+  doc.addImage(bg,'JPEG',0,0,PW,PH);
+  for(const[k,t]of Object.entries(sp.v)){if(!POS[k]||!String(t??'').trim())continue;const[x,y,sz,b,col,al]=POS[k];
+   doc.setFont(sp.f==='times'?'times':'Inter',b?'bold':'normal');doc.setFontSize(sz);doc.setTextColor(String(t).includes('À COMPLÉTER')?'#ff0000':col);
+   doc.text(String(t),x,y,{align:al==='c'?'center':'left',baseline:'alphabetic'})}
+  const nm={pg:'PG',bl:'BL',facture:'Facture proforma'}[tab];
+  const fn=(tab==='facture'?`Facture proforma ${FLUX[cur.flux].court} ${cur.fdate?cur.fdate.split('-').reverse().join(''):''}`:`${nm} ${cur.dossier||'sans numero'} ${cur.client||''}`).trim().replace(/[^\p{L}\p{N} ._-]/gu,'')+'.pdf';
+  const url=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);msg.textContent='PDF téléchargé : '+fn;
+ }catch(e){msg.textContent=e?.code==='cancelled'||e?.name==='AbortError'?'Téléchargement annulé.':'PDF non créé ('+(e.message||e.code||e)+').'}
+}
+
+/* ---------- Petits outils ---------- */
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),3200)}
+function ask(t,p){return new Promise(r=>{$('#dT').textContent=t;$('#dP').textContent=p;$('#dlg').classList.remove('hidden');$('#dYes').focus();
+ const end=v=>{$('#dlg').classList.add('hidden');$('#dYes').onclick=$('#dNo').onclick=null;r(v)};$('#dYes').onclick=()=>end(true);$('#dNo').onclick=()=>end(false)})}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').classList.contains('hidden'))$('#dNo').click()});
+
+renderList();show();
+
+/* ---------- Comptes et base Supabase ---------- */
+const DOM='@arex.re';
+function authView(mode){
+ $('#auth').classList.remove('hidden');$('#app').classList.add('hidden');
+ $('#aMode').value=mode;$('#aTitle').textContent={login:'Connexion',signup:'Créer un compte',reset:'Mot de passe oublié',newpw:'Nouveau mot de passe'}[mode];
+ $('#aPw').closest('div').classList.toggle('hidden',mode==='reset');$('#aEmail').closest('div').classList.toggle('hidden',mode==='newpw');
+ $('#aGo').textContent={login:'Se connecter',signup:'Créer mon compte',reset:'Envoyer le lien',newpw:'Enregistrer'}[mode];
+ $('#aLinks').innerHTML=mode==='login'?'<button type="button" class="ghost" data-m="signup">Créer un compte</button><button type="button" class="ghost" data-m="reset">Mot de passe oublié ?</button>':'<button type="button" class="ghost" data-m="login">← Retour à la connexion</button>';
+ $('#aMsg').textContent=mode==='signup'?'Réservé aux adresses '+DOM+'.':'';
+}
+$('#aLinks').onclick=e=>{const b=e.target.closest('[data-m]');if(b)authView(b.dataset.m)};
+$('#aForm').onsubmit=async e=>{
+ e.preventDefault();if(!sb)return;const m=$('#aMode').value,em=$('#aEmail').value.trim().toLowerCase(),pw=$('#aPw').value,msg=$('#aMsg');
+ msg.textContent='…';let r;
+ if(m!=='newpw'&&!em.endsWith(DOM)){msg.textContent='Seules les adresses '+DOM+' sont acceptées.';return}
+ if(m==='login')r=await sb.auth.signInWithPassword({email:em,password:pw});
+ if(m==='signup'){if(pw.length<8){msg.textContent='Mot de passe : 8 caractères minimum.';return}
+  r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(!r.error&&!r.data.session){msg.textContent='Compte créé. Ouvre le mail de confirmation envoyé à '+em+', puis connecte-toi.';return}}
+ if(m==='reset'){r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(!r.error){msg.textContent='Lien envoyé à '+em+'.';return}}
+ if(m==='newpw'){if(pw.length<8){msg.textContent='Mot de passe : 8 caractères minimum.';return}r=await sb.auth.updateUser({password:pw});if(!r.error){toast('Mot de passe changé');enter(r.data.user);return}}
+ if(r?.error)msg.textContent=({'Invalid login credentials':'E-mail ou mot de passe incorrect.','Email not confirmed':'Confirme d’abord ton adresse avec le mail reçu.','User already registered':'Ce compte existe déjà.'})[r.error.message]||r.error.message;
+};
+$('#bOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+let chan=null;
+async function enter(u){
+ me=u;$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent=u.email;
+ if(ready)return;ready=true;
+ $('#sync').textContent='Chargement…';
+ const{data,error}=await sb.from('dossiers').select('id,data,statut');
+ if(error){$('#sync').textContent='Erreur';toast('Chargement impossible : '+error.message);return}
+ all=data.map(r=>({...r.data,id:r.id,statut:r.statut||r.data.statut}));
+ $('#sync').textContent=all.length+' dossier(s)';renderList();
+ chan=sb.channel('dossiers').on('postgres_changes',{event:'*',schema:'public',table:'dossiers'},p=>{
+  if(p.eventType==='DELETE'){all=all.filter(d=>d.id!==p.old.id);if(cur&&cur.id===p.old.id){cur=null;show()}}
+  else{const n={...p.new.data,id:p.new.id,statut:p.new.statut};const i=all.findIndex(d=>d.id===n.id);
+   if(cur&&cur.id===n.id){if(saveT||(n.maj||0)<=(cur.maj||0)){renderList();return}Object.assign(cur,n);fillForm(true);renderPrev()}
+   else if(i>=0)all[i]=n;else all.push(n)}
+  renderList()}).subscribe();
+}
+(async()=>{
+ const C=window.AREX_CONFIG||{};
+ if(!window.supabase||!C.url||C.url.includes('XXXX')){$('#aMsg').textContent='Le site n’est pas encore relié à la base de données.';authView('login');return}
+ sb=supabase.createClient(C.url,C.anonKey);
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){authView('newpw');return}if(ses?.user&&ev!=='PASSWORD_RECOVERY')enter(ses.user)});
+ const{data:{session}}=await sb.auth.getSession();
+ if(session?.user&&!location.hash.includes('type=recovery'))enter(session.user);else if(!location.hash.includes('type=recovery'))authView('login');
+})();
+}
+</script>
+</body>
+</html>

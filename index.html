@@ -152,6 +152,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
 .vol .act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.vol .act button{min-height:32px;padding:3px 10px;font-size:13px}
 @media(max-width:600px){.vol{grid-template-columns:minmax(0,1fr)}.vol .act{justify-content:flex-start}}
 .vide{color:var(--mute);font-size:14px}
+.mails{padding:14px 16px;display:grid;gap:18px}.mails h3{font-size:17px;margin-bottom:6px}.mails textarea{min-height:190px;font-size:15px;line-height:1.5}.mails input{margin-bottom:6px}.mails .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center}.mails a.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
 .hist{padding:12px 16px}.hist li{list-style:none;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
 .hist ul{margin:0;padding:0}.hist .q{color:var(--mute);font-size:13px}.hist .c{margin-top:4px;font-size:13px}
 </style>
@@ -164,6 +165,7 @@ legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
   <div class="panel hidden" id="plan">
    <div class="bar"><div><h2>Planning des vols</h2><small id="pWeek"></small></div><div class="sp"></div>
     <button type="button" id="pPrev" aria-label="Semaine précédente">←</button><button type="button" id="pToday">Cette semaine</button><button type="button" id="pNext" aria-label="Semaine suivante">→</button>
+    <label class="file" for="pImp" style="min-height:38px">Importer le programme Excel</label><input id="pImp" type="file" accept=".xlsx,.xls,.ods" class="hidden">
     <button type="button" class="pri" id="pAddBtn">+ Ajouter un vol</button></div>
    <form id="pAdd" class="hidden"><div class="g g3" style="padding-top:12px">
     <div><label for="v_date">Date</label><input id="v_date" type="date" required></div>
@@ -521,7 +523,7 @@ $('#bLire').onclick=()=>{
 };
 
 /* ---------- Documents ---------- */
-const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté'],['hist','Historique']];
+const TABS=[['pg','PG'],['bl','BL'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté'],['mails','Mails'],['hist','Historique']];
 function lendemain(d){const x=pd(d.date);if(!x)return 'À COMPLÉTER';x.setDate(x.getDate()+1);return JOURS[x.getDay()]+' '+fr(x)}
 const v=(s,fb='À COMPLÉTER')=>String(s||'').trim()?esc(s):`<span class="red">${fb}</span>`;
 function volJour(d){const x=pd(d.date);return `${esc(d.vol||'')}/${x?String(x.getDate()).padStart(2,'0'):'..'} - ${esc(d.heure||'')} - ${esc(d.trajet||'')}`}
@@ -559,11 +561,28 @@ function docSurete(d){
  return `<div style="padding:16px" class="chk"><h3 style="font-size:20px;margin-bottom:4px">Bon de sûreté RAS / SA ARRG</h3><p class="note" style="margin:0 0 6px">Sur le bon de sûreté, seule la LTA change. Coche chaque point une fois vérifié.${num(d.poids)!=null&&num(d.poids)!==36?` <b style="color:var(--warn)">Attention : le poids du dossier (${esc(d.poids)} kg) n’est pas celui du bon (36 kg).</b>`:''}</p>
  ${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}" ${ck[i]?'checked':''}><span>${i?'Vérifier — ':''}${t}</span></label>`).join('')}</div>`;
 }
+function mails(d){
+ const x=pd(d.date),jd=x?JOURS[x.getDay()]+' '+fr(x):'[DATE]',dest=(d.trajet||'').split('/').pop().trim()||'[DESTINATION]';
+ const p=d.poids||'[POIDS]',col=+(d.colis||1);
+ let di=(String(d.nature2||'').match(/(\d+(?:[.,]\d+)?)\s*KG/i)||[])[1];if(!di&&d.flux==='biomnis')di='35';
+ const colis=col>1?`${col} colis pour un total de ${p} KG`:`un colis de ${p} KG`;
+ let resa;
+ if(d.flux==='necker')resa=`Bonjour,\n\nNous avons ${colis} (substances biologiques UN3373, à conserver à +4°C) à expédier le ${jd} vers ${dest}.\n\nPouvons-nous le charger sur le vol ${d.vol||'[VOL]'} du ${jd} à ${d.heure||'[HEURE]'} ?\n\nSi oui, nous procéderons au dépôt du colis ${jd} en fin de journée.\n\nEn vous remerciant par avance.`;
+ else resa=`Bonjour,\n\nNous avons ${colis}${di?` (dont ${di} KG de dry ice)`:''} à expédier le ${jd} vers ${dest}${d.flux==='biomnis'?' → Identique aux expéditions précédentes':''}.\n\nPouvons-nous le charger sur le vol ${d.vol||'[VOL]'} du ${jd} à ${d.heure||'[HEURE]'} ?\n\nSi oui, nous procéderons au dépôt du colis ${jd} dans la matinée.\n\nEn vous remerciant par avance.`;
+ const conf=`Bonjour,\n\nVotre envoi ${d.dossier||''} est confirmé sur le vol ${d.vol||'[VOL]'} du ${jd} à ${d.heure||'[HEURE]'} (${d.trajet||''}).\n\nLTA : ${d.lta||'[LTA]'}\nNombre de colis : ${d.colis||'[COLIS]'} · Poids : ${p} KG\nLivraison prévue le ${lendemain(d)}.\n\nVous trouverez les documents en pièce jointe.\n\nCordialement,`;
+ return[{id:'resa',titre:'Réservation à Air Austral',objet:`Réservation ${d.vol||''} du ${x?fr(x):''} – ${col} colis ${p} KG${di?' (dont '+di+' KG dry ice)':''} – ${dest}`,texte:resa},
+  {id:'conf',titre:'Confirmation au client',objet:`${d.dossier||'Envoi'} – ${d.vol||''} du ${x?fr(x):''} – LTA ${d.lta||''}`,texte:conf}];
+}
+function docMails(d){
+ return `<div class="mails"><p class="note" style="margin:0">Textes préparés à partir du dossier. Tu peux les modifier ici avant de les copier.</p>${mails(d).map(m=>`<div><h3>${esc(m.titre)}</h3>
+  <label for="mo_${m.id}">Objet</label><input id="mo_${m.id}" value="${esc(m.objet)}"><label for="mt_${m.id}">Message</label><textarea id="mt_${m.id}">${esc(m.texte)}</textarea>
+  <div class="b"><button type="button" class="pri" data-cpm="${m.id}">Copier le message</button><button type="button" data-cpo="${m.id}">Copier l’objet</button><a class="btn" data-mailto="${m.id}" href="#">Ouvrir dans ma messagerie</a></div></div>`).join('')}</div>`;
+}
 function renderPrev(){
  if(!cur)return;
  const m=manque(cur);
  const isDoc=['pg','bl','facture'].includes(tab);
- const body=isDoc?sheet(spec(cur,tab)):tab==='simar'?docSimar(cur):tab==='hist'?'<div class="hist" id="histBox">Chargement…</div>':docSurete(cur);
+ const body=isDoc?sheet(spec(cur,tab)):tab==='simar'?docSimar(cur):tab==='hist'?'<div class="hist" id="histBox">Chargement…</div>':tab==='mails'?docMails(cur):docSurete(cur);
  const name={pg:'PG',bl:'BL',facture:'Facture proforma'}[tab];
  $('#prev').innerHTML=`<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>
  <div id="todo" class="${m.length?'':'ok'}">${m.length?`<b>À compléter :</b><ul>${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<b>Rien à compléter.</b>'}</div>
@@ -576,6 +595,8 @@ const ro=new ResizeObserver(()=>fit());ro.observe($('#prev'));
 $('#prev').addEventListener('click',async e=>{
  const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderPrev();return}
  const c=e.target.closest('[data-copy]');if(c){const val=simarRows(cur)[+c.dataset.copy][1];try{await navigator.clipboard.writeText(val);c.textContent='Copié ✓'}catch{c.textContent='Copie refusée'}return}
+ const cm=e.target.closest('[data-cpm],[data-cpo]');if(cm){const id=cm.dataset.cpm||cm.dataset.cpo;const v=$((cm.dataset.cpm?'#mt_':'#mo_')+id).value;try{await navigator.clipboard.writeText(v);cm.textContent='Copié ✓'}catch{$((cm.dataset.cpm?'#mt_':'#mo_')+id).select();cm.textContent='Fais Ctrl+C'}return}
+ const mt=e.target.closest('[data-mailto]');if(mt){e.preventDefault();const id=mt.dataset.mailto;location.href='mailto:?subject='+encodeURIComponent($('#mo_'+id).value)+'&body='+encodeURIComponent($('#mt_'+id).value);return}
  if(e.target.id==='bPdf')pdf([tab]);
  if(e.target.id==='bAll')pdf(FLUX[cur.flux]?.facture?['pg','bl','facture']:['pg','bl']);
 });
@@ -630,6 +651,41 @@ $('#pList').onclick=async e=>{
   if(error||!data?.signedUrl){w&&w.close();toast('Ouverture impossible');return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
  const d=e.target.closest('[data-supf]');if(d){if(!await ask('Supprimer ce fichier ?',d.dataset.supf.replace(/^\d+_/,'')))return;
   const{error}=await sb.storage.from('plannings').remove([`${wkey()}/${d.dataset.supf}`]);if(error)toast('Refusé : '+error.message);chargerFichiers()}
+};
+const DESTS=['CDG','DZA'];
+function lireProgramme(wb){
+ const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+ let hi=rows.findIndex(r=>r&&r.some(c=>/^vol$/i.test(String(c||'').trim())));if(hi<0)throw new Error('colonne « Vol » introuvable');
+ const H=rows[hi].map(c=>String(c||'').trim().toLowerCase());const ci=n=>H.findIndex(h=>h===n);
+ const cDep=ci('depa'),cArr=ci('arri'),cVol=ci('vol'),cH=ci('hdep'),cAc=ci('acft');
+ if([cDep,cArr,cVol,cH].some(i=>i<0))throw new Error('colonnes Depa / Arri / Vol / Hdep introuvables');
+ const hh=v=>{if(v==null||v==='')return'';if(typeof v==='number'){const m=Math.round((v%1)*1440);return String(Math.floor(m/60)).padStart(2,'0')+'h'+String(m%60).padStart(2,'0')}
+  const t=String(v).match(/(\d{1,2})[:hH](\d{2})/);return t?t[1].padStart(2,'0')+'h'+t[2]:''};
+ let jour=null;const out=[];
+ for(const r of rows.slice(hi+1)){if(!r)continue;
+  const a=String(r[0]??'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(a){const y=a[3].length===2?2000+ +a[3]:+a[3];jour=isoD(a[1],a[2],y)}
+  if(!jour||!r[cVol])continue;
+  const dep=String(r[cDep]||'').trim().toUpperCase(),arr=String(r[cArr]||'').trim().toUpperCase(),h=hh(r[cH]);
+  if(dep!=='RUN'||!DESTS.includes(arr)||!h)continue;
+  out.push({date:jour,vol:String(r[cVol]).replace(/\s/g,'').toUpperCase(),heure:h,trajet:'RUN / '+arr,compagnie:'AIR AUSTRAL',notes:cAc>=0&&r[cAc]?'Avion '+r[cAc]:''});
+ }
+ return out;
+}
+$('#pImp').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!window.XLSX){toast('Outil Excel non chargé, recharge la page');return}
+ let vs;try{vs=lireProgramme(XLSX.read(await f.arrayBuffer(),{type:'array'}))}catch(err){toast('Programme illisible : '+err.message);return}
+ if(!vs.length){toast('Aucun départ RUN → CDG ou DZA trouvé dans ce fichier');return}
+ const ds=vs.map(v=>v.date).sort(),a=ds[0],z=ds[ds.length-1];
+ const{data:ex,error}=await sb.from('vols').select('date,vol').gte('date',a).lte('date',z);if(error){toast(error.message);return}
+ const deja=new Set(ex.map(v=>v.date+v.vol)),nouv=vs.filter(v=>!deja.has(v.date+v.vol));
+ const cdg=nouv.filter(v=>v.trajet.endsWith('CDG')).length,dza=nouv.length-cdg;
+ if(!nouv.length){toast('Tous ces vols sont déjà au planning');wk=lundi(pd(a));chargerVols();return}
+ if(!await ask('Importer le programme ?',`Du ${fr(pd(a))} au ${fr(pd(z))} : ${nouv.length} vol(s) à ajouter (${cdg} vers CDG, ${dza} vers DZA).${vs.length-nouv.length?`\n${vs.length-nouv.length} déjà au planning, ignoré(s).`:''}\n\nSeuls les départs de la Réunion vers CDG et DZA sont gardés.`))return;
+ const{error:e2}=await sb.from('vols').insert(nouv);if(e2){toast('Import refusé : '+e2.message);return}
+ wk=lundi(pd(a));
+ await sb.storage.from('plannings').upload(`${wkey()}/${Date.now()}_${SAFE(f.name)}`,f,{contentType:f.type||undefined});
+ toast(nouv.length+' vol(s) importé(s)');chargerVols();
 };
 async function chargerVols(){
  chargerFichiers();

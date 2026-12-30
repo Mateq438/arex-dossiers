@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dossiers transit AREX</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0d1420);--card:light-dark(#fff,#151f2e);--ink:light-dark(#14202e,#e6edf6);--mute:light-dark(#5b6b7d,#93a3b6);--line:light-dark(#d9e2ec,#26354a);--blue:#1565c0;--blue2:light-dark(#e3eefb,#17304f);--warn:light-dark(#b3261e,#ff8a80);--warnbg:light-dark(#fdecea,#3a1c1c);--ok:light-dark(#1b7a3d,#7bd69a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;min-height:40px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.ghost{border-color:transparent;background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:8px 10px;font-size:16px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+h1,h2,h3{line-height:1.1;margin:0}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--blue) 0 45%,var(--bg) 45%)}
+#auth .card{background:var(--card);border-radius:16px;padding:28px;width:100%;max-width:400px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+#auth .card img{height:46px;display:block;margin:0 auto 14px}
+#auth h2{font-size:24px;text-align:center;margin-bottom:4px}
+#auth .sub{text-align:center;color:var(--mute);margin:0 0 18px;font-size:14px}
+#auth form{padding:0;display:grid;gap:12px}
+#auth .pri{width:100%;min-height:46px}
+#aLinks{display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+#aLinks button{color:var(--blue);padding:6px 4px;min-height:36px;font-size:14px}
+#aMsg{font-size:14px;color:var(--mute);min-height:20px;text-align:center}
+#who{font-size:13px;opacity:.9}
+#nOn{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:#2ecc71;color:#06301a;font-size:12px;font-weight:700}#nOn:empty{display:none}
+body.ro .edit-only{display:none!important}
+</style>
+<div id="auth" class="hidden"><div class="card">
+ <img src="assets/logo.jpg" alt="AREX Cargo Services">
+ <h2 id="aTitle">Connexion</h2><p class="sub">Dossiers transit · AREX Réunion</p>
+ <form id="aForm"><input type="hidden" id="aMode" value="login">
+  <div><label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" placeholder="prenom.nom@arex.re" required></div>
+  <div><label for="aPw">Mot de passe</label><input id="aPw" type="password" autocomplete="current-password"></div>
+  <button class="pri" id="aGo" type="submit">Se connecter</button>
+  <div id="aMsg" role="status"></div>
+ </form>
+ <div id="aLinks"></div>
+ <div id="pending" class="hidden" style="text-align:center"><p style="margin:0 0 14px">Ton compte <b id="pEmail"></b> est <b>en attente de validation</b> par un administrateur AREX.</p><p class="sub">Tu pourras accéder aux dossiers dès qu’il aura été validé.</p>
+  <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="pri" id="pRetry">Vérifier à nouveau</button><button type="button" id="pOut">Déconnexion</button></div></div>
+</div></div>
+<div id="app" class="hidden">
+
+<style>
+header{background:var(--blue);color:#fff}
+header .in{max-width:1400px;margin:auto;padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header .logo{background:#fff;border-radius:8px;padding:6px 10px;height:46px;display:flex;align-items:center}
+header .logo img{height:32px}
+header h1{font-size:22px;font-weight:700}
+header p{margin:0;opacity:.85;font-size:13px}
+header .sp{flex:1}
+header button.pri{background:#fff;color:var(--blue);border-color:#fff}
+#sync{font-size:12px;opacity:.85}
+@media(min-width:1200px){header .in{gap:10px}header .in button.ghost{padding-left:10px;padding-right:10px}}
+</style>
+<header><div class="in">
+  <div class="logo" id="logoHome" role="button" tabindex="0" title="Accueil" style="cursor:pointer"><img src="assets/logo.jpg" alt="AREX Cargo Services"></div>
+  <div><h1>Dossiers transit</h1><p>Import / export aérien · AREX Réunion</p></div>
+  <div class="sp"></div>
+  <span id="sync">Connexion…</span>
+  <button class="ghost" id="bHome" style="color:#fff">Accueil</button>
+  <button class="ghost" id="bPlan" style="color:#fff">Planning</button>
+  <button class="ghost" id="bStat" style="color:#fff">Statistiques</button>
+  <button class="ghost" id="bTeam" style="color:#fff">Équipe <span id="nOn"></span></button>
+  <button class="pri edit-only" id="bNew">+ Nouveau dossier</button>
+  <span id="who"></span><button class="ghost hidden" id="bAdmin" style="color:#fff">Paramètres</button><button class="ghost" id="bOut" style="color:#fff">Déconnexion</button>
+</div></header>
+
+<style>
+main{max-width:1400px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px}
+#list{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+@media(max-width:900px){#list{position:static;max-height:none}}
+#list .top{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+#qf{display:block;width:100%;max-width:520px;margin:0 auto 16px}
+#flows .rien{grid-column:1/-1;text-align:center;color:var(--mute);margin:4px 0}
+#alerte{background:#c62828;color:#fff}#alerte .in{max-width:1400px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#alerte button{background:#fff;color:#7a1414;border:0;text-align:left;padding:6px 12px;font-size:14px;border-radius:10px;min-height:40px}#alerte button span{display:block;font-size:12.5px}
+#stat .tu{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:8px 0 20px}#stat .tu div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#stat .tu b{display:block;font-size:28px;line-height:1.15;color:var(--blue)}#stat .tu span{font-size:13px;color:var(--mute)}
+#stat table{width:100%;border-collapse:collapse}#stat th,#stat td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}#stat th{font-size:13px;color:var(--mute)}
+#stat td.n,#stat th.n{text-align:right;font-variant-numeric:tabular-nums}#stat tfoot td{font-weight:700}
+#mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--blue2);margin-bottom:10px}
+#mode button{border:0;background:transparent;min-height:40px;font-weight:600;border-radius:9px;color:inherit}
+#mode button[aria-pressed=true]{background:var(--blue);color:#fff}
+#chips{display:flex;gap:6px;flex-wrap:wrap}
+#chips button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:99px}
+#chips button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+#rows{overflow:auto;padding:6px}
+.row{display:block;width:100%;text-align:left;border:0;border-radius:9px;padding:10px 12px;background:transparent;margin-bottom:2px}
+.row:hover{background:var(--blue2)}
+.row[aria-current=true]{background:var(--blue2);box-shadow:inset 3px 0 0 var(--blue)}
+.row b{font-size:15px}.row .m{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.t-warn{background:var(--warnbg);color:var(--warn)}.t-ok{background:light-dark(#e6f4ea,#173222);color:var(--ok)}.t-done{background:var(--blue2);color:var(--blue)}
+#empty{padding:24px;text-align:center;color:var(--mute)}
+</style>
+<div id="alerte" class="hidden" role="status"></div>
+<main>
+<aside class="panel" id="list">
+  <div class="top">
+    <div id="mode" role="group" aria-label="Export ou import"><button type="button" data-mode="export">Export</button><button type="button" data-mode="import">Import</button></div>
+    <input id="q" type="search" placeholder="Chercher : n° dossier, LTA, client…" aria-label="Chercher">
+    <div id="chips"></div>
+  </div>
+  <div id="vider" class="edit-only hidden"><button type="button" class="ghost" id="bVider">🗑 Tout supprimer…</button></div>
+  <div id="rows"></div>
+</aside>
+
+<style>
+#work{display:grid;gap:16px}
+#welcome{padding:40px 24px;text-align:center}
+#welcome h2{font-size:30px;margin-bottom:10px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 26px;text-align:left}
+#stats button{display:block;text-align:left;border-radius:12px;padding:14px;min-height:84px}
+#stats b{display:block;font-size:30px;line-height:1.1;color:var(--blue)}#stats span{font-size:13px;color:var(--mute)}
+#stats .w b{color:var(--warn)}
+#welcome p{color:var(--mute);max-width:520px;margin:0 auto 18px}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;text-align:left}
+.flow{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);text-align:left;min-height:110px}
+.flow:hover{border-color:var(--blue)}
+.flow b{display:block;font-size:16px;color:var(--blue);margin-bottom:4px}
+.flow.mod{display:flex;padding:0;border-style:dashed}.flow.mod .go{flex:1;border:0;background:transparent;text-align:left;padding:14px;min-height:110px}.flow.mod .x{align-self:flex-start;color:var(--mute);min-height:36px;padding:6px 10px}
+.flow.mod b::before{content:"★ ";color:#e0a100}.flow span{font-size:13px;color:var(--mute)}
+#ed{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1250px){#ed{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:26px}.bar .sp{flex:1}
+.bar small{color:var(--mute);display:block;font-size:13px}
+form{padding:4px 16px 16px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 4px}
+legend{font-weight:700;font-size:14px;padding:0 6px 0 0;color:var(--blue)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-bottom:10px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.full{grid-column:1/-1}
+.miss input,.miss textarea{border-color:var(--warn);background:var(--warnbg)}
+.filled input,.filled textarea{border-color:var(--ok);box-shadow:0 0 0 2px light-dark(#cdebd6,#1d3a27)}
+#mailbox textarea{min-height:110px}
+#mailmsg{font-size:13px;color:var(--mute);margin-top:6px}
+.file{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--ink);font-size:15px;margin:0}
+.hint{font-size:12px;color:var(--mute);margin-top:2px}
+#finBar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 16px 0;padding:12px 14px;border-radius:10px;background:light-dark(#e6f4ea,#173222);color:var(--ok);font-size:15px}#finBar span{display:block;font-size:13px;opacity:.85;color:var(--ink)}#finBar.edit{background:light-dark(#fff4d6,#3a3215);color:light-dark(#7a5a00,#ffd36b)}
+</style>
+<style>
+#adm h2{font-size:24px}#adm table{width:100%;border-collapse:collapse}#adm td,#adm th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+#adm th{color:var(--mute);font-weight:600}#adm .b{display:flex;gap:6px;flex-wrap:wrap}#adm .b button{min-height:34px;padding:4px 10px;font-size:13px}
+#plan .bar button{min-height:38px}
+#pAdd{padding:0 16px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#b7c0cc}.dot.on{background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
+#tTable td{padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}#tTable th{padding:8px;text-align:left;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}#tTable{width:100%;border-collapse:collapse}
+#tTable input,#tTable select{min-height:36px;padding:5px 8px;font-size:14px}
+.rb{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}.r-admin{background:#fde2e1;color:#a4161a}.r-user{background:var(--blue2);color:var(--blue)}.r-lecture{background:light-dark(#eceff3,#26354a);color:var(--mute)}
+.roles{display:grid;gap:4px;margin-top:14px;font-size:13px;color:var(--mute)}
+#pFiles{padding:12px 16px;border-top:1px solid var(--line)}.pf-h{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#pList{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pfi{display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px;font-size:14px}.pfi button{min-height:32px;padding:3px 10px;font-size:13px}
+.day{border-top:1px solid var(--line);padding:12px 16px}
+.day h3{font-size:15px;margin-bottom:8px}.day.today h3{color:var(--blue)}
+.vol{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.vol.cdg{background:#fff6bf;border-color:#f2d22e;color:#1d1a05}.vol.dza{background:#efe2fb;border-color:#a56ad8;color:#1f0f2e}
+.vol.cdg .n,.vol.dza .n{color:#4b4b4b}
+.leg{display:flex;gap:12px;font-size:13px;color:var(--mute);padding:8px 16px 0}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.vol .h{font-weight:700;font-size:16px}.vol .n{font-size:13px;color:var(--mute)}
+.ds{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{min-height:30px;padding:2px 10px;font-size:13px;border-radius:99px;background:var(--blue2);border-color:transparent;color:var(--blue);font-weight:600}
+.vol .act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.vol .act button{min-height:32px;padding:3px 10px;font-size:13px}
+@media(max-width:600px){.vol{grid-template-columns:minmax(0,1fr)}.vol .act{justify-content:flex-start}}
+.vide{color:var(--mute);font-size:14px}
+.mails{padding:14px 16px;display:grid;gap:18px}.mails h3{font-size:17px;margin-bottom:6px}.mails textarea{min-height:190px;font-size:15px;line-height:1.5}.mails input{margin-bottom:6px}.mails .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center}.mails a.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
+.hist{padding:12px 16px}.hist li{list-style:none;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.hist ul{margin:0;padding:0}.hist .q{color:var(--mute);font-size:13px}.hist .c{margin-top:4px;font-size:13px}
+</style>
+<section id="work">
+  <div class="panel hidden" id="adm"><div class="bar"><div><h2>Paramètres</h2><small>Comptes, administrateurs et sauvegardes.</small></div><div class="sp"></div><button type="button" id="admClose">Fermer</button></div>
+   <div style="padding:8px 16px 16px" class="scroll"><h3 style="font-size:17px;margin:6px 0 4px">Comptes</h3><table class="stack"><thead><tr><th>E-mail</th><th>Statut</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="admRows"></tbody></table>
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:26px 0 4px"><h3 style="font-size:17px;margin:0">Sauvegardes</h3><span class="vide">Automatique chaque dimanche à 23h · 26 dernières gardées</span><div style="flex:1"></div><button type="button" class="pri" id="bSave">Sauvegarder maintenant</button></div>
+   <table class="stack"><thead><tr><th>Date</th><th>Origine</th><th>Dossiers</th><th>Vols</th><th>Actions</th></tr></thead><tbody id="savRows"></tbody></table>
+   <div id="restBox"></div></div></div>
+  <div class="panel hidden" id="team">
+   <div class="bar"><div><h2>Équipe</h2><small id="tSub"></small></div><div class="sp"></div>
+    <label for="myName" style="margin:0">Mon nom</label><input id="myName" style="width:200px" placeholder="Prénom Nom"><button type="button" id="bMyName">Enregistrer</button></div>
+   <div style="padding:8px 16px 16px" class="scroll"><table class="stack" id="tTable"><thead><tr><th></th><th>Nom</th><th>E-mail</th><th>Poste / rang</th><th>Rôle</th><th>Dernière connexion</th></tr></thead><tbody id="tRows"></tbody></table>
+   <div class="roles"><div><b>Administrateur</b> : tout faire, valider les comptes, gérer l’équipe et les sauvegardes.</div><div><b>Agent</b> : créer, modifier et supprimer des dossiers et des vols.</div><div><b>Lecture seule</b> : consulter les dossiers et télécharger les PDF, sans rien modifier.</div></div></div>
+  </div>
+  <div class="panel hidden" id="stat">
+   <div class="bar"><div><h2 id="sTitre">Statistiques</h2><small id="sMois"></small></div><div class="sp"></div>
+    <button type="button" id="sPrev" aria-label="Mois précédent">←</button><button type="button" id="sNow">Ce mois-ci</button><button type="button" id="sNext" aria-label="Mois suivant">→</button></div>
+   <div style="padding:8px 16px 16px" class="scroll" id="sBox"></div>
+  </div>
+  <div class="panel hidden" id="plan">
+   <div class="bar"><div><h2>Planning des vols</h2><small id="pWeek"></small></div><div class="sp"></div>
+    <button type="button" id="pPrev" aria-label="Semaine précédente">←</button><button type="button" id="pToday">Cette semaine</button><button type="button" id="pNext" aria-label="Semaine suivante">→</button>
+    <label class="file edit-only" for="pImp" style="min-height:38px">Importer le programme Excel</label><input id="pImp" type="file" accept=".xlsx,.xls,.ods" class="hidden">
+    <button type="button" class="pri edit-only" id="pAddBtn">+ Ajouter un vol</button></div>
+   <form id="pAdd" class="hidden"><div class="g g3" style="padding-top:12px">
+    <div><label for="v_date">Date</label><input id="v_date" type="date" required></div>
+    <div><label for="v_vol">Vol</label><input id="v_vol" placeholder="UU975" required></div>
+    <div><label for="v_heure">Heure</label><input id="v_heure" placeholder="20h40"></div>
+    <div><label for="v_trajet">Trajet</label><input id="v_trajet" placeholder="RUN / CDG"></div>
+    <div><label for="v_cie">Compagnie</label><input id="v_cie" placeholder="AIR AUSTRAL"></div>
+    <div><label for="v_notes">Notes</label><input id="v_notes"></div>
+   </div><div style="display:flex;gap:8px;padding-bottom:12px"><button class="pri" type="submit">Enregistrer le vol</button><button type="button" id="pAddCancel">Annuler</button></div></form>
+   <div id="pDays"></div>
+  </div>
+  <div class="panel" id="welcome">
+    <div id="stats"></div>
+    <h2 id="wTitle">Quel dossier ouvrir ?</h2>
+    <p id="wTxt">Choisis un flux : les infos habituelles se remplissent seules. Complète ensuite la date, la LTA, le RCA, le poids et les sachets.</p>
+    <input id="qf" type="search" class="edit-only" placeholder="Chercher un dossier à créer : Necker, Mayotte, Unilabs…" aria-label="Chercher un dossier à créer" autocomplete="off">
+    <div class="flows edit-only" id="flows"></div>
+  </div>
+
+  <div id="ed" class="hidden">
+    <div class="panel">
+      <div class="bar">
+        <div><h2 id="eTitle"></h2><small id="eSub"></small></div>
+        <div class="sp"></div>
+        <select id="fStatut" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="envoye">Envoyé</option><option value="clos">Terminé</option></select>
+        <button type="button" class="pri edit-only" id="bFin">✔ Terminer le dossier</button>
+        <button type="button" class="edit-only" id="bDup" title="Copier ce dossier pour un nouvel envoi">Dupliquer</button>
+        <button type="button" class="edit-only" id="bModele" title="Garder ce dossier comme modèle pré-rempli sur l’accueil">Sauvegarder comme modèle</button>
+        <button class="ghost edit-only" id="bDel" title="Supprimer le dossier">Supprimer</button>
+      </div>
+      <div id="finBar" class="hidden"><div><b>✔ Dossier terminé</b><span id="finInfo"></span></div><button type="button" class="edit-only" id="bEditFin">Modifier le dossier</button></div>
+      <form id="form" autocomplete="off">
+        <fieldset id="mailbox" class="edit-only"><legend>Lire un mail ou une LTA</legend>
+          <textarea id="mail" placeholder="Colle ici le mail de demande, la réponse avec la LTA, le texte d’une capture SIMAR…"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="pri" id="bLire">Lire et remplir</button>
+            <label class="file" for="mailFile">Ajouter un PDF ou un .txt</label><input id="mailFile" type="file" accept=".pdf,.txt,.eml,text/plain,application/pdf" class="hidden">
+          </div>
+          <div id="mailmsg" role="status"></div>
+        </fieldset>
+        <fieldset><legend>Dossier</legend><div class="g">
+          <div data-f="dossier"><label for="f_dossier">N° dossier</label><input id="f_dossier" placeholder="ND2026440"></div>
+          <div data-f="client"><label for="f_client">Client</label><input id="f_client"></div>
+          <div data-f="type"><label for="f_type">Type</label><select id="f_type"><option value="export">Export</option><option value="import">Import</option></select></div>
+          <div data-f="date"><label for="f_date" id="l_date">Date de départ</label><input id="f_date" type="date"></div>
+          <div data-f="origine" id="b_origine"><label for="f_origine">Origine (pays)</label><input id="f_origine" placeholder="France (FR)"></div>
+          <div data-f="vol"><label for="f_vol">Vol</label><input id="f_vol" placeholder="UU975"></div>
+          <div data-f="heure"><label for="f_heure">Heure</label><input id="f_heure" placeholder="20h40"></div>
+          <div data-f="trajet"><label for="f_trajet">Trajet</label><input id="f_trajet" placeholder="RUN / CDG"></div>
+          <div data-f="lta"><label for="f_lta">LTA</label><input id="f_lta" placeholder="760 / 1065 4184"></div>
+          <div data-f="rca"><label for="f_rca">RCA</label><input id="f_rca" placeholder="000397728"></div>
+          <div data-f="hawb"><label for="f_hawb">HAWB</label><input id="f_hawb"></div>
+          <div data-f="operation"><label for="f_operation">Enlèvement / livraison</label><select id="f_operation"><option value="enlevement">Enlèvement</option><option value="livraison">Livraison</option></select></div>
+          <div data-f="expediteur"><label for="f_expediteur">Expéditeur</label><input id="f_expediteur"></div>
+          <div data-f="destinataire"><label for="f_destinataire">Destinataire</label><input id="f_destinataire"></div>
+          <div data-f="fournisseur" class="full"><label for="f_fournisseur">Fournisseur</label><input id="f_fournisseur"></div>
+        </div></fieldset>
+        <fieldset><legend>Marchandise</legend><div class="g g3">
+          <div data-f="colis"><label for="f_colis">Colis</label><input id="f_colis" inputmode="numeric"></div>
+          <div data-f="poids"><label for="f_poids">Poids (kg)</label><input id="f_poids" inputmode="decimal"></div>
+          <div data-f="volume"><label for="f_volume">Volume (m³)</label><input id="f_volume" inputmode="decimal"></div>
+          <div data-f="nature" class="full"><label for="f_nature">Nature</label><input id="f_nature"></div>
+          <div data-f="nature2" class="full"><label for="f_nature2">Détail (sans poids)</label><input id="f_nature2" placeholder="(DONT 35 KG DRY ICE)"></div>
+          <div data-f="hs" class="full"><label for="f_hs">HS code</label><input id="f_hs"></div>
+          <div data-f="obs" class="full"><label for="f_obs">Observations / n° de sachets</label><textarea id="f_obs" rows="2" placeholder="Une ligne par sachet"></textarea></div>
+        </div></fieldset>
+        <fieldset><legend>Bon de livraison</legend><div class="g">
+          <div data-f="bl_adr" class="full"><label for="f_bl_adr">Adresse de livraison</label><textarea id="f_bl_adr" rows="4"></textarea></div>
+          <div data-f="bl_ct" class="full"><label for="f_bl_ct">Contact</label><textarea id="f_bl_ct" rows="2"></textarea></div>
+          <div data-f="bl_ins" class="full"><label for="f_bl_ins">Instructions de livraison</label><textarea id="f_bl_ins" rows="2"></textarea><div class="hint" id="hLend"></div></div>
+        </div></fieldset>
+        <fieldset><legend>Infos documents</legend><div class="g">
+          <div data-f="inf_poch"><label for="f_inf_poch">Pochette à documents</label><textarea id="f_inf_poch" rows="4" placeholder="Un document par ligne"></textarea></div>
+          <div data-f="inf_chauf"><label for="f_inf_chauf">Pour le chauffeur</label><textarea id="f_inf_chauf" rows="4" placeholder="Un document par ligne"></textarea></div>
+          <div data-f="inf_fact" class="full"><label for="f_inf_fact">Mail de facture : comment l’envoyer</label><textarea id="f_inf_fact" rows="3" placeholder="À qui, objet, pièces jointes…"></textarea></div>
+          <div data-f="inf_autre" class="full"><label for="f_inf_autre">Autres infos</label><textarea id="f_inf_autre" rows="2"></textarea><div class="hint">Les documents deviennent une liste à cocher dans l’onglet « Infos docs ». Rien de tout ça n’est imprimé sur la PG ou le BL.</div></div>
+        </div></fieldset>
+        <fieldset><legend>Facture proforma</legend><div class="g">
+          <div data-f="fdate"><label for="f_fdate">Date de la facture</label><input id="f_fdate" type="date"></div>
+          <div data-f="ffmt"><label for="f_ffmt">N° de facture (titre)</label><select id="f_ffmt"><option value="jma">JJMMAAAA</option><option value="amj">AAAAMMJJ</option></select></div>
+        </div></fieldset>
+      </form>
+    </div>
+
+    <div class="panel" id="prev">
+</div>
+  </div>
+</section>
+</main>
+</div>
+
+<style>
+#prev .tabs{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+#prev .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-weight:600;color:var(--mute);flex:none}
+#prev .tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+#todo{margin:12px 16px 0;padding:10px 14px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:14px}
+#todo.ok{background:light-dark(#e6f4ea,#173222);color:var(--ok)}
+#todo ul{margin:4px 0 0;padding-left:18px}
+.acts{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;align-items:center}
+.acts span{font-size:13px;color:var(--mute)}
+#stage{padding:0 16px 16px;overflow:hidden}
+#scaler{transform-origin:0 0}
+@font-face{font-family:InterDoc;src:url(assets/Inter-Regular.ttf);font-weight:400}@font-face{font-family:InterDoc;src:url(assets/Inter-Bold.ttf);font-weight:700}
+.sheet{width:794px;height:1123px;background:#fff center/100% 100% no-repeat;color:#000;box-shadow:0 2px 14px rgba(0,0,0,.18);position:relative;overflow:hidden}
+.sheet span{position:absolute;white-space:nowrap;line-height:1}
+.simar td{font-size:15px}
+#simarT{width:100%;border-collapse:collapse}
+#simarT td{border-bottom:1px solid var(--line);padding:9px 8px}
+#simarT td:first-child{color:var(--mute);width:38%}
+#simarT td:last-child{text-align:right;width:70px}
+#simarT button{min-height:32px;padding:3px 10px;font-size:13px}
+#infos{padding:16px}#infos h3{font-size:20px;margin-bottom:10px}#infos h4{font-size:15px;margin:14px 0 2px}#infos .note{margin:4px 0}
+#infos .icol{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 24px}#infos .itxt{white-space:pre-wrap;margin:4px 0;color:var(--ink)}
+#infos .imod{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.chk label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;padding:9px 0;border-bottom:1px solid var(--line)}
+.chk input{width:20px;height:20px;flex:none;margin-top:2px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+
+<style>
+#dlg{position:fixed;inset:0;background:rgba(10,20,35,.45);display:grid;place-items:center;padding:16px;z-index:9}
+#dlg .box{background:var(--card);border-radius:14px;padding:20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#dlg h3{font-size:20px;margin-bottom:8px}#dlg p{color:var(--mute);margin:0 0 16px;white-space:pre-line;max-height:50vh;overflow:auto}
+#dlg .b{display:flex;gap:8px;justify-content:flex-end}
+#vid{position:fixed;inset:0;background:rgba(10,20,35,.45);display:grid;place-items:center;padding:16px;z-index:9}
+#vid .box{background:var(--card);border-radius:14px;padding:20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#vid h3{font-size:20px;margin-bottom:8px}#vid p{color:var(--mute);margin:0 0 16px}
+#vid .b{display:grid;gap:8px}#vid .b button{width:100%;min-height:46px}
+#vid .rouge{background:#c62828;border-color:#c62828;color:#fff}#vid .rouge:disabled{opacity:.45}
+#vider{padding:4px 12px 0;text-align:right}#vider button{color:light-dark(#b3261e,#ff8a80);font-size:13px;min-height:36px;padding:4px 10px}
+#undo{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:#14202e;color:#fff;padding:8px 8px 8px 16px;border-radius:12px;font-size:14px;z-index:10;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}
+#undo button{background:#fff;color:#14202e;border:0;min-height:38px;padding:4px 14px;font-weight:600}#undo #uX{background:transparent;color:#fff;padding:4px 10px}
+#vid.hidden,#undo.hidden{display:none}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#14202e;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10}
+</style>
+<div id="dlg" class="hidden" role="dialog" aria-modal="true"><div class="box"><h3 id="dT"></h3><p id="dP"></p><div id="dIn" class="hidden" style="margin:-6px 0 16px"><label for="dName" id="dLab">Nom</label><input id="dName"><label for="dInfo" style="margin-top:8px">Description (facultatif)</label><input id="dInfo"></div><div class="b"><button id="dNo">Annuler</button><button class="pri" id="dYes">Confirmer</button></div></div></div>
+<div id="vid" class="hidden" role="dialog" aria-modal="true" aria-labelledby="vT"><div class="box"><h3 id="vT">Supprimer plusieurs dossiers ?</h3><p>Ils seront retirés pour toute l’équipe. Les dossiers envoyés et terminés ne sont pas touchés.</p><div class="b"><button type="button" class="rouge" id="vInc"></button><button type="button" class="rouge" id="vAll"></button><button type="button" id="vNo">Annuler</button></div></div></div>
+<div id="undo" class="hidden" role="status"><span id="uT"></span><button type="button" id="uGo">Annuler</button><button type="button" id="uX" aria-label="Fermer">✕</button></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const pd=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fr=d=>d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear():'';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const num=s=>{const n=parseFloat(String(s||'').replace(',','.'));return isNaN(n)?null:n};
+const f2=n=>n==null?'':n.toFixed(2).replace('.',',');
+const f3=n=>n==null?'':n.toFixed(3).replace('.',',');
+
+/* Flux habituels : valeurs reprises du skill dossier-transit-arex */
+// Contacts et détails du bon de sûreté : dans la table arex_prive (jamais dans ce fichier, qui est public)
+const FLUX={
+ necker:{nom:'CHU FG — GHSR → Hôpital Necker',court:'Necker',info:'CDG · UU975 20h40 · +4°C · enlèvement',
+  d:{client:'CHU FG',vol:'UU975',heure:'20h40',trajet:'RUN / CDG',expediteur:'AREX REUNION',destinataire:'HOPITAL NECKER',fournisseur:'GHSR',operation:'enlevement',colis:'1',poids:'3',volume:'0,030',nature:'UN3373 // +4°C',nature2:'',hs:'30 01 90 20 00',hawb:'',
+   bl_adr:'HOPITAL NECKER - ENFANTS MALADES\nLABORATOIRE ANAPATH\n149 Rue de Sèvres\n75743 PARIS CEDEX 15\nFrance',bl_ins:'Livraison le plus tôt possible le {LENDEMAIN}\nRéception des prélèvements de 8h30 à 17h30'},
+  facture:true,
+  simar:{dest:'PARIS CHARLES-DE-GAULLE (CDG)',com:'MERCI DE STOCKER EN CHAMBRE FROIDE +4°C SVP',desc:'BIOLOGICAL SUBSTANCE (UN3373) // +4°C',type:'DIVERS',classe:'Non dangereux',dims:['31','31','31']},
+  surete:null},
+ biomnis:{nom:'BIOMNIS — AREX → LBM Mayo Bio DZA',court:'Mayotte',info:'DZA · UU276 15h50 · dry ice · livraison',
+  d:{client:'BIOMNIS',vol:'UU276',heure:'15h50',trajet:'RUN / DZA',expediteur:'AREX REUNION',destinataire:'LBM MAYO BIO DZA',fournisseur:'AREX REUNION',operation:'livraison',colis:'1',poids:'36',volume:'0,073',nature:'UN1845 // DRY ICE',nature2:'',hs:'28 11 21 00 00',hawb:'',
+   bl_adr:'LBM MAYO BIO SITE CANANGA PT\nZone Industrielle - Route SPPM\nKAWÉNI - CANANGA\n97600 MAMOUDZOU\nMAYOTTE',bl_ins:'Livraison le plus tôt possible le {LENDEMAIN}'},
+  facture:true,
+  simar:{dest:'DZA - DZAOUDZI',com:'',desc:'SOLID CARBON DIOXYDE // UN1845 ( DRY ICE )',type:'DIVERS',classe:'(9) Autres types de marchandises dangereuses',dims:['52','40','35']},
+  surete:['Infos du bon pas chargées : recharge la page avant de continuer']},
+ autre:{nom:'Autre / nouveau flux',court:'Autre',info:'Formulaire vide',d:{operation:'livraison',expediteur:'AREX REUNION'},facture:null,simar:null,surete:null}
+};
+const INF=['inf_poch','inf_chauf','inf_fact','inf_autre'];
+const CHAMPS=['dossier','client','type','origine','date','vol','heure','trajet','lta','rca','hawb','operation','expediteur','destinataire','fournisseur','colis','poids','volume','nature','nature2','hs','obs','bl_adr','bl_ct','bl_ins','fdate','ffmt',...INF];
+const REQUIS={dossier:'N° de dossier',client:'Client',date:'Date de départ',lta:'LTA',rca:'RCA',destinataire:'Destinataire',colis:'Nombre de colis',poids:'Poids',bl_adr:'Adresse de livraison'};
+// Import : la date est celle d'ARRIVÉE, l'origine est à remplir, le RCA (donné à l'export) n'est pas exigé
+const estImp=d=>d?.type==='import';
+const requis=d=>{if(!estImp(d))return REQUIS;const{rca,...r}=REQUIS;return{...r,date:'Date d’arrivée',origine:'Origine'}};
+
+let sb=null,me=null,ready=false;
+let all=[],cur=null,tab='pg',filt='cours',saveT=null,local=false;
+
+/* ---------- Liste ---------- */
+const FILTRES=[['cours','En cours'],['envoye','Envoyés'],['clos','Terminés'],['tous','Tous']];
+$('#chips').innerHTML=FILTRES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===filt}">${l}</button>`).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.k;for(const x of $('#chips').children)x.setAttribute('aria-pressed',x===b);renderList()};
+$('#q').oninput=()=>renderList();
+
+function manque(d){
+ const m=[];for(const[k,l]of Object.entries(requis(d)))if(!String(d[k]||'').trim())m.push(l);
+ if(d.flux==='necker'&&!lines(d.obs).length)m.push('N° des sachets');
+ return m;
+}
+const enCours=d=>(d.statut||'cours')==='cours';
+let mode='export';try{if(localStorage.getItem('arex_mode')==='import')mode='import'}catch{}
+const duMode=d=>estImp(d)===(mode==='import');
+function setMode(m,garde){
+ mode=m==='import'?'import':'export';try{localStorage.setItem('arex_mode',mode)}catch{}
+ for(const b of $('#mode').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ $('#wTxt').textContent=mode==='import'?'Clique sur « Nouvel import », puis complète la date d’arrivée, l’origine, la LTA et le poids. Un import qui revient souvent peut être sauvegardé comme modèle.':'Choisis un flux : les infos habituelles se remplissent seules. Complète ensuite la date, la LTA, le RCA, le poids et les sachets.';
+ $('#wTitle').textContent=mode==='import'?'Quel import ouvrir ?':'Quel export ouvrir ?';
+ if(!garde){if(cur&&!duMode(cur)){accueil();}renderList()}
+ renderFlows();
+}
+$('#mode').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
+function renderList(){
+ if(!cur)stats();
+ alerteDepart();if(!$('#stat').classList.contains('hidden'))renderStat();
+ $('#vider').classList.toggle('hidden',filt!=='cours'||!all.some(d=>enCours(d)&&duMode(d)));
+ const q=$('#q').value.trim().toLowerCase();
+ const v=all.filter(d=>duMode(d)&&(filt==='tous'||(d.statut||'cours')===filt)&&(!q||[d.dossier,d.lta,d.client,d.destinataire,FLUX[d.flux]?.court].join(' ').toLowerCase().includes(q)))
+  .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.cree||0)-(a.cree||0));
+ $('#rows').innerHTML=v.length?v.map(d=>{const m=manque(d).length;const st=d.statut||'cours';
+  return `<button type="button" class="row" data-id="${esc(d.id)}" aria-current="${cur&&cur.id===d.id}"><b>${esc(d.dossier||'Sans n°')}</b> · ${esc(d.client||(estImp(d)?'Import':FLUX[d.flux]?.court)||'')}
+  <div class="m"><span>${esc(fr(pd(d.date))||'date ?')} · ${esc(d.trajet||'')}</span>${st!=='cours'?(st==='clos'?'<span class="tag t-ok">✔ Terminé</span>':'<span class="tag t-done">Envoyé</span>'):m?`<span class="tag t-warn">${m} à compléter</span>`:'<span class="tag t-ok">Complet</span>'}</div></button>`}).join('')
+  :`<div id="empty">${all.length?'Aucun dossier ici.':'Aucun dossier pour l’instant.<br>Clique sur « Nouveau dossier ».'}</div>`;
+}
+$('#rows').onclick=e=>{const b=e.target.closest('.row');if(b)open(b.dataset.id)};
+
+/* ---------- Création ---------- */
+let modeles=[];
+const GARDE=['type','origine','client','vol','heure','trajet','expediteur','destinataire','fournisseur','operation','colis','poids','volume','nature','nature2','hs','hawb','bl_adr','bl_ct','bl_ins','simar',...INF];
+const duModele=m=>{const x={};for(const k of GARDE)if(m.data?.[k]!=null)x[k]=m.data[k];x.modele=m.nom;return x};
+// Recherche dans le titre des modèles, sans tenir compte des accents ni des majuscules
+const sansAcc=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const flTrouves=()=>{const q=sansAcc($('#qf').value).split(/\s+/).filter(Boolean);return modeles.filter(m=>estImp(m.data)===(mode==='import')&&q.every(w=>sansAcc(m.nom).includes(w)))};
+$('#qf').oninput=()=>renderFlows();
+$('#qf').onkeydown=e=>{if(e.key==='Escape'){$('#qf').value='';renderFlows()}else if(e.key==='Enter'&&$('#qf').value.trim()){const l=flTrouves();if(l.length===1)$('#flows [data-m]').click()}};
+function renderFlows(){
+ // Necker et Biomnis passent par les modèles ★ ; leur base dans FLUX reste nécessaire (facture, SIMAR, sûreté)
+ const imp=mode==='import',ms=flTrouves();
+ $('#flows').innerHTML=(!ms.length&&$('#qf').value.trim()?`<p class="rien">Aucun modèle ne porte ce titre.</p>`:'')+ms.map(m=>`<div class="flow mod"><button type="button" class="go" data-m="${esc(m.id)}"><b>${esc(m.nom)}</b><span>${esc(m.info||[m.data?.trajet,m.data?.vol,m.data?.destinataire].filter(Boolean).join(' · '))}</span></button><button type="button" class="ghost x" data-delm="${esc(m.id)}" title="Supprimer ce modèle" aria-label="Supprimer le modèle ${esc(m.nom)}">✕</button></div>`).join('')
+  +`<button type="button" class="flow" data-k="${imp?'import':'autre'}"><b>${imp?'Nouvel import':esc(FLUX.autre.nom)}</b><span>${esc(FLUX.autre.info)}</span></button>`;
+}
+async function loadModeles(){if(!sb)return;const{data,error}=await sb.from('arex_modeles').select('*').order('created_at');if(!error){modeles=data;renderFlows()}}
+$('#flows').onclick=async e=>{
+ const dm=e.target.closest('[data-delm]');if(dm){const m=modeles.find(x=>x.id===dm.dataset.delm);if(!m||!await ask('Supprimer ce modèle ?',`« ${m.nom} » ne sera plus proposé à l’accueil. Les dossiers déjà créés ne changent pas.`))return;
+  const{error}=await sb.from('arex_modeles').delete().eq('id',m.id);if(error)toast('Refusé : '+error.message);else{modeles=modeles.filter(x=>x!==m);renderFlows();toast('Modèle supprimé')}return}
+ const bm=e.target.closest('[data-m]');if(bm){const m=modeles.find(x=>x.id===bm.dataset.m);if(m){const x=duModele(m);if(estImp(x))x.date='';creer(FLUX[m.base]?m.base:'autre',x)}return}
+ const b=e.target.closest('.flow[data-k]');if(b)b.dataset.k==='import'?creer('autre',{type:'import',expediteur:'',date:'',origine:''}):creer(b.dataset.k)};
+$('#bModele').onclick=async()=>{
+ if(!cur||!sb)return;
+ const def={nom:[cur.client,cur.destinataire].filter(Boolean).join(' → ')||'Nouveau modèle',info:[cur.trajet,cur.vol,cur.heure].filter(Boolean).join(' · ')};
+ const r=await ask('Sauvegarder comme modèle','Les infos habituelles de ce dossier (client, adresses, nature, HS code, poids, carton, vol…) seront proposées à l’accueil pour créer un dossier pré-rempli. La date, la LTA, le RCA et les sachets ne sont pas gardés.',def);
+ if(!r)return;if(!r.nom){toast('Donne un nom au modèle');return}
+ const data={};for(const k of GARDE)data[k]=cur[k]??'';
+ const{data:m,error}=await sb.from('arex_modeles').insert({nom:r.nom,info:r.info||def.info,base:cur.flux||'autre',data}).select().single();
+ if(error){toast('Modèle non enregistré : '+error.message);return}
+ modeles.push(m);renderFlows();toast(`Modèle « ${r.nom} » ajouté à l’accueil`);
+};
+function accueil(){flushHist();cur=null;show();renderList();window.scrollTo({top:0})}
+$('#bNew').onclick=$('#bHome').onclick=$('#logoHome').onclick=accueil;
+$('#logoHome').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accueil()}};
+// Départs du jour (export) encore en cours avec des infos manquantes
+function alerteDepart(){
+ const t=iso(new Date()),l=all.filter(d=>!estImp(d)&&enCours(d)&&d.date===t&&manque(d).length).sort((a,b)=>String(a.heure||'99').localeCompare(String(b.heure||'99')));
+ const el=$('#alerte');el.classList.toggle('hidden',!l.length);
+ el.innerHTML=l.length?`<div class="in"><b>⚠ Départ aujourd’hui : ${l.length} dossier${l.length>1?'s':''} à compléter</b>${l.map(d=>`<button type="button" data-al="${esc(d.id)}"><b>${esc(d.dossier||'Sans n°')}</b> ${esc([d.client,d.vol,d.heure].filter(Boolean).join(' · '))}<span>Manque : ${esc(manque(d).join(', '))}</span></button>`).join('')}</div>`:'';
+}
+$('#alerte').onclick=e=>{const b=e.target.closest('[data-al]');if(b){open(b.dataset.al);voir('#ed')}};
+// Sur téléphone, la liste est au-dessus : on descend jusqu’à la partie ouverte
+function voir(x){matchMedia('(max-width:900px)').matches?$(x).scrollIntoView({block:'start'}):window.scrollTo({top:0})}
+setInterval(alerteDepart,60000);
+function stats(){
+ const tm=all.filter(duMode),c=tm.filter(enCours),m=c.filter(d=>manque(d).length),t=iso(new Date()),auj=tm.filter(d=>d.date===t),env=tm.filter(d=>d.statut==='envoye');
+ $('#stats').innerHTML=[['cours',c.length,'Dossiers en cours',''],['cours',m.length,'À compléter',m.length?'w':''],['tous',auj.length,mode==='import'?'Arrivées aujourd’hui':'Départs aujourd’hui',''],['envoye',env.length,'Envoyés','']]
+  .map(([f,n,l,k])=>`<button type="button" class="${k}" data-f="${f}"><b>${n}</b><span>${l}</span></button>`).join('');
+}
+$('#stats').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;for(const x of $('#chips').children)x.setAttribute('aria-pressed',x.dataset.k===filt);renderList()};
+
+function nextNum(){
+ const y=new Date().getFullYear();let max=0;
+ for(const d of all){const m=String(d.dossier||'').toUpperCase().match(/^ND(\d{4})(\d+)$/);if(m&&+m[1]===y)max=Math.max(max,+m[2])}
+ return 'ND'+y+String(max+1).padStart(3,'0');
+}
+function creer(k,extra={}){
+ flushHist();
+ const f=FLUX[k],t=new Date();
+ const d={id:crypto.randomUUID(),flux:k,statut:'cours',cree:Date.now(),date:iso(t),fdate:'',obs:'',rca:'',lta:'',...f.d,checks:{},...extra,dossier:nextNum()};
+ if(!duMode(d))setMode(d.type,true);
+ if($('#qf').value){$('#qf').value='';renderFlows()}
+ all.push(d);cur=d;histBase.set(d.id,snap(d));save(true);hist(d,'création',{});show();renderList();
+ toast(`Dossier ${d.dossier} créé : complète ${estImp(d)?'la date d’arrivée, l’origine, la LTA':'la date, la LTA, le RCA'}…`);
+}
+$('#bDup').onclick=()=>{
+ if(!cur)return;const src=cur;flushHist();
+ const garder=['type','origine','flux','modele','client','vol','heure','trajet','expediteur','destinataire','fournisseur','operation','colis','poids','volume','nature','nature2','hs','hawb','bl_adr','bl_ct','bl_ins','simar',...INF];
+ const d={id:crypto.randomUUID(),statut:'cours',cree:Date.now(),date:estImp(src)?'':iso(new Date()),fdate:'',obs:'',rca:'',lta:'',checks:{}};
+ for(const k of garder)d[k]=src[k]??'';
+ d.dossier=nextNum();all.push(d);cur=d;histBase.set(d.id,snap(d));save(true);hist(d,'duplication',{depuis:src.dossier||''});show();renderList();
+ toast(`Copie de ${src.dossier||'dossier'} → ${d.dossier}. Mets à jour la date, la LTA, le RCA et les sachets.`);
+};
+
+/* ---------- Édition ---------- */
+function show(){
+ $('#adm').classList.add('hidden');$('#plan').classList.add('hidden');$('#team').classList.add('hidden');$('#stat').classList.add('hidden');$('#welcome').classList.toggle('hidden',!!cur);$('#ed').classList.toggle('hidden',!cur);
+ if(!cur)return;fillForm();renderPrev();
+}
+function open(id){const n=all.find(d=>d.id===id);if(!n)return;if(!duMode(n))setMode(n.type,true);if(cur&&cur!==n)flushHist();cur=n;if(!histBase.has(n.id))histBase.set(n.id,snap(n));$('#mail').value='';$('#mailmsg').textContent='';show();renderList();window.scrollTo({top:0})}
+function marques(m){for(const[k,l]of Object.entries({...REQUIS,origine:'Origine',...requis(cur)}))$(`[data-f="${k}"]`)?.classList.toggle('miss',m.has(l))}
+// N° de facture : 26112026 (jour d'abord) ou 20261126 (année d'abord), au choix pour chaque dossier
+const fnum=(d,f=d.ffmt)=>{const a=String(d.fdate||'').split('-');return a.length<3?'':(f==='amj'?a:a.reverse()).join('')};
+function numFact(){for(const o of $('#f_ffmt').options)o.textContent=fnum(cur,o.value)||(o.value==='amj'?'AAAAMMJJ':'JJMMAAAA')}
+function formType(){const i=estImp(cur);$('#l_date').textContent=i?'Date d’arrivée':'Date de départ';$('#b_origine').classList.toggle('hidden',!i);
+ $('#hLend').textContent=`« {LENDEMAIN} » devient le jour suivant ${i?'l’arrivée, « {ARRIVEE} » le jour de l’arrivée':'le départ'}, ex. mardi 15/12/2026.`}
+function fillForm(skipFocused){
+ formType();
+ for(const k of CHAMPS){const el=$('#f_'+k);if(!el||(skipFocused&&el===document.activeElement))continue;el.value=cur[k]??'';if(k==='type'&&cur[k]!=='import')el.value='export';if(k==='ffmt'&&cur[k]!=='amj')el.value='jma'}
+ $('#fStatut').value=cur.statut||'cours';
+ const fini=(cur.statut||'cours')==='clos',lock=RO||(fini&&!unlocked.has(cur.id));
+ for(const el of $('#form').querySelectorAll('input,select,textarea'))el.disabled=lock;$('#fStatut').disabled=RO;
+ $('#finBar').classList.toggle('hidden',!fini);$('#finBar').classList.toggle('edit',fini&&!lock);
+ $('#finInfo').textContent=fini?(lock?`Le ${cur.termine_le?fr(new Date(cur.termine_le)):'—'}${cur.termine_par?' par '+cur.termine_par:''}. Les champs sont verrouillés.`:'Modification en cours : le dossier reste terminé. Pense à vérifier avant de fermer.'):'';
+ $('#bEditFin').textContent=lock?'Modifier le dossier':'Verrouiller à nouveau';
+ $('#bFin').classList.toggle('hidden',fini);
+ $('#mailbox').classList.toggle('hidden',lock);
+ $('#eTitle').textContent=cur.dossier||'Nouveau dossier';
+ $('#eSub').textContent=cur.modele?'Modèle : '+cur.modele:(FLUX[cur.flux]?.nom||'');
+ numFact();
+ const m=new Set(manque(cur));
+ marques(m);
+ $('[data-f="obs"]').classList.toggle('miss',m.has('N° des sachets'));
+}
+$('#form').addEventListener('input',e=>{
+ const k=e.target.id.replace('f_','');if(!CHAMPS.includes(k)||!cur)return;
+ cur[k]=e.target.value;if(k==='type'){formType();setMode(cur.type,true)}
+ e.target.closest('[data-f]')?.classList.remove('filled');
+ $('#eTitle').textContent=cur.dossier||'Nouveau dossier';
+ numFact();
+ const m=new Set(manque(cur));marques(m);
+ $('[data-f="obs"]').classList.toggle('miss',m.has('N° des sachets'));
+ renderPrev();renderList();save();
+});
+$('#form').addEventListener('submit',e=>e.preventDefault());
+function controles(d){
+ const b=[],w=[],f=FLUX[d.flux]||{};
+ for(const x of manque(d))b.push(x+' manquant');
+ if(d.lta&&!/^\d{3} \/ \d{4} \d{4}$/.test(d.lta.trim()))b.push(`LTA « ${d.lta} » : format attendu 760 / 1065 4114`);
+ if(d.rca&&!/^\d{9}$/.test(d.rca.trim()))w.push(`RCA « ${d.rca} » : 9 chiffres attendus`);
+ const dt=pd(d.date),auj=pd(iso(new Date()));if(dt&&dt<auj&&!estImp(d))w.push(`Date de départ (${fr(dt)}) déjà passée`);
+ if(f.surete&&num(d.poids)!=null&&num(d.poids)!==36)w.push(`Poids ${d.poids} kg différent du bon de sûreté (36 kg)`);
+ if(f.surete&&!(d.checks||{})[0])w.push('LTA du bon de sûreté pas cochée comme changée (onglet Sûreté)');
+ if(f.facture&&!estImp(d)&&!d.fdate)w.push('Date de la facture proforma vide');
+ if(d.lta){const x=all.find(o=>o!==d&&o.lta&&o.lta.replace(/\D/g,'')===d.lta.replace(/\D/g,''));if(x)b.push(`Même LTA que le dossier ${x.dossier||'sans n°'}`)}
+ return{b,w};
+}
+const unlocked=new Set();
+async function terminer(){
+ const{b,w}=controles(cur);
+ if(b.length||w.length){if(!await ask(b.length?'Dossier incomplet':'À vérifier avant de terminer',[...b.map(x=>'✖ '+x),...w.map(x=>'⚠ '+x)].join('\n')+'\n\nTerminer quand même ?'))return false}
+ else if(!await ask('Terminer ce dossier ?',`${cur.dossier||'Ce dossier'} passera en « Terminé » et ses champs seront verrouillés. Tu pourras toujours le modifier ensuite.`))return false;
+ const old=cur.statut||'cours';flushHist();cur.statut='clos';cur.termine_le=new Date().toISOString();cur.termine_par=prof?.nom||me?.email||'';unlocked.delete(cur.id);
+ save(true);hist(cur,'statut',{de:old,a:'clos'});fillForm();renderList();toast(`${cur.dossier||'Dossier'} terminé ✔`);return true;
+}
+$('#bFin').onclick=()=>terminer();
+$('#bEditFin').onclick=()=>{if(unlocked.has(cur.id)){flushHist();unlocked.delete(cur.id)}else unlocked.add(cur.id);fillForm()};
+$('#fStatut').onchange=async e=>{
+ if(e.target.value==='clos'){e.target.value=cur.statut||'cours';await terminer();$('#fStatut').value=cur.statut||'cours';return}
+ const v=e.target.value,old=cur.statut||'cours';
+ if(v==='envoye'){const{b,w}=controles(cur);
+  if(b.length||w.length){const ok=await ask(b.length?'Dossier pas prêt à envoyer':'À vérifier avant d’envoyer',[...b.map(x=>'✖ '+x),...w.map(x=>'⚠ '+x)].join('\n')+'\n\nPasser quand même en « Envoyé » ?');
+   if(!ok){e.target.value=old;return}}}
+ cur.statut=v;save(true);hist(cur,'statut',{de:old,a:v});renderList()};
+$('#bDel').onclick=async()=>{
+ if(!await ask('Supprimer ce dossier ?',`Le dossier ${cur.dossier||'sans n°'} sera retiré pour toute l’équipe.`))return;
+ clearTimeout(saveT);saveT=null;clearTimeout(histT);
+ const id=cur.id;hist(cur,'suppression',{});all=all.filter(d=>d.id!==id);cur=null;show();renderList();
+ if(sb){const{error}=await sb.from('arex_dossiers').delete().eq('id',id);if(error)toast('Suppression refusée : '+error.message)}
+};
+
+/* ---------- Suppression groupée ---------- */
+let retires=[],undoT=null;
+$('#bVider').onclick=()=>{
+ const c=all.filter(d=>enCours(d)&&duMode(d)),m=c.filter(d=>manque(d).length);
+ $('#vT').textContent=`Supprimer plusieurs dossiers ${mode} ?`;
+ $('#vInc').textContent=`Supprimer seulement les dossiers à compléter (${m.length})`;$('#vInc').disabled=!m.length;
+ $('#vAll').textContent=`Supprimer tous les dossiers en cours (${c.length})`;
+ $('#vInc').onclick=()=>supprimerLot(m);$('#vAll').onclick=()=>supprimerLot(c);
+ $('#vid').classList.remove('hidden');$('#vNo').focus();
+};
+$('#vNo').onclick=()=>$('#vid').classList.add('hidden');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#vid').classList.add('hidden')});
+async function supprimerLot(lot){
+ $('#vid').classList.add('hidden');if(!lot.length||!sb||RO)return;
+ const ids=new Set(lot.map(d=>d.id));
+ if(cur&&ids.has(cur.id)){clearTimeout(saveT);saveT=null;clearTimeout(histT)}
+ const{data,error}=await sb.from('arex_dossiers').delete().in('id',[...ids]).select('id');
+ if(error){toast('Suppression refusée : '+error.message);return}
+ const ok=new Set((data||[]).map(r=>r.id)),faits=lot.filter(d=>ok.has(d.id));
+ if(!faits.length){toast('Aucun dossier supprimé');return}
+ for(const d of faits)hist(d,'suppression',{groupe:faits.length});
+ all=all.filter(d=>!ok.has(d.id));if(cur&&ok.has(cur.id)){cur=null;show()}
+ renderList();retires=faits;
+ $('#uT').textContent=faits.length>1?`${faits.length} dossiers supprimés`:'1 dossier supprimé';
+ $('#undo').classList.remove('hidden');clearTimeout(undoT);undoT=setTimeout(finUndo,60000);
+}
+function finUndo(){clearTimeout(undoT);retires=[];$('#undo').classList.add('hidden')}
+$('#uX').onclick=finUndo;
+$('#uGo').onclick=async()=>{
+ const lot=retires;if(!lot.length)return;$('#uGo').disabled=true;
+ const{error}=await sb.from('arex_dossiers').upsert(lot.map(({id,...data})=>({id,data,statut:data.statut||'cours',updated_at:new Date().toISOString()})));
+ $('#uGo').disabled=false;
+ if(error){toast('Restauration refusée : '+error.message);return}
+ for(const d of lot){hist(d,'restauration',{});if(!all.some(x=>x.id===d.id))all.push(d)}
+ finUndo();renderList();toast(lot.length>1?`${lot.length} dossiers remis`:'Dossier remis');
+};
+
+/* ---------- Historique ---------- */
+const histBase=new Map();let histT=null;
+const LAB={ffmt:'Format n° facture',inf_poch:'Pochette à documents',inf_chauf:'Documents chauffeur',inf_fact:'Mail de facture',inf_autre:'Autres infos',dossier:'N° dossier',client:'Client',type:'Type',origine:'Origine',date:'Date',vol:'Vol',heure:'Heure',trajet:'Trajet',lta:'LTA',rca:'RCA',hawb:'HAWB',operation:'Enlèvement/livraison',expediteur:'Expéditeur',destinataire:'Destinataire',fournisseur:'Fournisseur',colis:'Colis',poids:'Poids',volume:'Volume',nature:'Nature',nature2:'Détail',hs:'HS code',obs:'Observations',bl_adr:'Adresse BL',bl_ct:'Contact BL',bl_ins:'Instructions BL',fdate:'Date facture'};
+const snap=d=>{const o={};for(const k of Object.keys(LAB))o[k]=d[k]??'';return o};
+function hist(d,action,details){if(!sb||!me)return;sb.from('arex_historique').insert({dossier_id:d.id,dossier:d.dossier||'',action,details,user_id:me.id}).then(({error})=>{if(error)console.warn(error.message)})}
+function flushHist(d=cur){
+ clearTimeout(histT);if(!d)return;const base=histBase.get(d.id);if(!base)return;const now=snap(d),ch={};
+ for(const k of Object.keys(LAB))if(String(base[k])!==String(now[k]))ch[k]=[base[k],now[k]];
+ if(Object.keys(ch).length){hist(d,'modification',{champs:ch});histBase.set(d.id,now)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushHist()});
+async function renderHist(){
+ const box=$('#histBox');if(!box||!cur||!sb)return;flushHist();
+ await new Promise(r=>setTimeout(r,400));
+ const{data,error}=await sb.from('arex_historique').select('action,details,user_email,at,dossier').eq('dossier_id',cur.id).order('at',{ascending:false}).limit(150);
+ if(error){box.textContent='Historique illisible : '+error.message;return}
+ if(!data.length){box.innerHTML='<p class="vide">Aucune modification enregistrée pour l’instant.</p>';return}
+ const dt=s=>{const x=new Date(s);return fr(x)+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
+ const val=(k,v)=>k==='date'||k==='fdate'?fr(pd(v))||'vide':String(v||'vide').replace(/\n/g,' · ');
+ const st={cours:'En cours',envoye:'Envoyé',clos:'Terminé'};
+ box.innerHTML='<ul>'+data.map(h=>{let c='';
+  if(h.action==='modification')c=Object.entries(h.details?.champs||{}).map(([k,[a,b]])=>`<div><b>${esc(LAB[k]||k)}</b> : ${esc(val(k,a))} → ${esc(val(k,b))}</div>`).join('');
+  if(h.action==='statut')c=`<div>Statut : ${esc(st[h.details?.de]||h.details?.de)} → <b>${esc(st[h.details?.a]||h.details?.a)}</b></div>`;
+  if(h.action==='duplication')c=`<div>Copié depuis ${esc(h.details?.depuis||'')}</div>`;
+  return `<li><div><b>${esc(h.action[0].toUpperCase()+h.action.slice(1))}</b> <span class="q">· ${esc(dt(h.at))} · ${esc(h.user_email||'')}</span></div><div class="c">${c}</div></li>`}).join('')+'</ul>';
+}
+
+/* ---------- Sauvegarde partagée ---------- */
+function save(now){
+ clearTimeout(saveT);const d=cur;if(!d)return;
+ if(!sb){$('#sync').textContent='Hors ligne';return}
+ const go=async()=>{saveT=null;d.maj=Date.now();const{id,...data}=d;
+  const{error}=await sb.from('arex_dossiers').upsert({id,data,statut:d.statut||'cours',updated_at:new Date().toISOString()});
+  if(error){$('#sync').textContent='Non enregistré';toast(error.code==='23505'?`Le n° ${d.dossier} existe déjà : choisis-en un autre.`:'Enregistrement refusé : '+error.message)}else{$('#sync').textContent='Enregistré';clearTimeout(histT);histT=setTimeout(()=>flushHist(d),60000)}};
+ $('#sync').textContent='Enregistrement…';
+ if(now)go();else saveT=setTimeout(go,700);
+}
+
+/* ---------- Lecture d'un mail ou d'une LTA ---------- */
+const MOIS={JAN:1,FEB:2,FEV:2,MAR:3,APR:4,AVR:4,MAY:5,MAI:5,JUN:6,JUIN:6,JUL:7,JUIL:7,AUG:8,AOU:8,SEP:9,OCT:10,NOV:11,DEC:12};
+const isoD=(d,m,y)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+function lire(txt,flux,imp){
+ const t=txt.replace(/\u00a0/g,' ').replace(/date de cr[ée]ation\s*:?\s*\d{1,2}\/\d{1,2}\/\d{4}(\s+\d{1,2}:\d{2})?/gi,''),r={},notes=[];
+ let m;
+ if(m=t.match(/\bND\s?(\d{7})\b/i))r.dossier='ND'+m[1];
+ const ltas=[...new Set([...t.matchAll(/\b(\d{3})[\s\-\/]*(\d{4})\s?(\d{4})\b/g)].map(x=>x[1]+x[2]+x[3]))].sort((x,y)=>(y.startsWith('760')?1:0)-(x.startsWith('760')?1:0));
+ if(ltas.length){const x=ltas[0];r.lta=x.slice(0,3)+' / '+x.slice(3,7)+' '+x.slice(7)}
+ if(ltas.length>1)notes.push('Plusieurs n° de LTA dans le texte : '+ltas.map(x=>x.slice(0,3)+' / '+x.slice(3,7)+' '+x.slice(7)).join(', ')+'. J’ai pris le premier : vérifie.');
+ if(m=t.match(/RCA\s*:?\s*0*(\d{5,12})/i))r.rca=m[1].padStart(9,'0');
+ if(m=t.match(/\b(UU|AF|TX|SS|MK|EK|QR|ET)\s?(\d{3,4})\b/))r.vol=m[1].toUpperCase()+m[2];
+ if(m=t.match(/(?:\bvol\b|\b(?:UU|AF|TX|SS|MK)\s?\d{3,4})[^\n]{0,60}?\b([01]?\d|2[0-3])\s?[hH:]\s?([0-5]\d)\b/i))r.heure=m[1]+'h'+m[2];
+ // date du vol / de l'enlèvement
+ const dpat=/(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+ let dm=t.match(/date d.?enl[eè]vement\s*:?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i)||t.match(/(?:vol|exp[ée]dier|d[ée]part)[^\n]{0,60}?(\d{1,2})\/(\d{1,2})\/(\d{4})/i)||t.match(dpat);
+ if(dm)r.date=isoD(dm[1],dm[2],dm[3]);
+ else if(m=t.match(/\b(?:UU|AF|TX)\d{3,4}\s+(\d{1,2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/i)){r.date=isoD(m[1],MOIS[m[2].toUpperCase()],new Date().getFullYear())}
+ if(imp){const a=t.match(/(?:arriv[ée]e?s?|arrival|\bETA\b)[^\n]{0,60}?(\d{1,2})\/(\d{1,2})\/(\d{4})/i);delete r.date;if(a)r.date=isoD(a[1],a[2],a[3]);else notes.push('Date d’arrivée pas trouvée dans le texte : à remplir à la main.')}
+ // poids
+ const lta=t.match(/\b(\d+)\s+(\d+[.,]\d{2})\s+K\s+[A-Z]\s+\d{4}\s+(\d+[.,]\d{2})/);
+ if(lta){r.colis=lta[1];const brut=num(lta[2]),tax=num(lta[3]);
+  r.poids=String(brut).replace('.',',');if(flux==='necker'&&brut!==3)notes.push(`LTA : poids brut ${f2(brut)} kg, alors que Necker est d’habitude à 3 kg.`)}
+ else if(m=t.match(/(\d+(?:[.,]\d+)?)\s?KG\b/i)||t.match(/\bPoids(?:\s*\(kg\))?\s*:?\s*(\d+(?:[.,]\d+)?)/i))r.poids=m[1].replace('.',',');
+ if(!lta&&(m=t.match(/\bQt[ée]\.?\s*:?\s*(\d+)/i)))r.colis=m[1];
+ if(flux!=='biomnis'&&(m=t.match(/dont\s+(\d+(?:[.,]\d+)?)\s?KG\s+(?:de\s+)?(dry ice|carboglace|glace s[eè]che)/i)))r.nature2=`(DONT ${m[1]} KG DRY ICE)`;
+ if(!r.colis&&(m=t.match(/(\d+)\s+colis/i)||t.match(/\((\d+)PC/i)))r.colis=m[1];
+ else if(!r.colis&&/\bun colis\b/i.test(t))r.colis='1';
+ const sach=[...new Set(t.match(/\b\d{2}S\d{5}\b/g)||[])];
+ if(sach.length)r.obs=sach.map(x=>'sachet n° '+x).join('\n');
+ return{r,notes};
+}
+async function texteFichier(f){
+ if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
+  if(!window.pdfjsLib)throw new Error('lecteur PDF non chargé');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+  for(let i=1;i<=Math.min(pdf.numPages,3);i++){const c=await (await pdf.getPage(i)).getTextContent();out+=c.items.map(x=>x.str).join(' ')+'\n'}
+  return out;
+ }
+ return f.text();
+}
+$('#mailFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#mailmsg').textContent='Lecture de '+f.name+'…';
+ try{$('#mail').value=($('#mail').value?$('#mail').value+'\n\n':'')+await texteFichier(f);$('#mailmsg').textContent=f.name+' ajouté. Clique sur « Lire et remplir ».'}catch(err){$('#mailmsg').textContent='Fichier illisible ('+err.message+').'}
+ e.target.value=''};
+$('#bLire').onclick=()=>{
+ const txt=$('#mail').value.trim();if(!txt){$('#mailmsg').textContent='Colle d’abord un texte ou ajoute un fichier.';return}
+ const{r,notes}=lire(txt,cur.flux,estImp(cur));const done=[],chg=[];
+ const lab={dossier:'n° dossier',date:'date',vol:'vol',heure:'heure',lta:'LTA',rca:'RCA',colis:'colis',poids:'poids',nature2:'dry ice',obs:'sachets'};
+ const aff=(k,v)=>k==='date'?fr(pd(v)):String(v).replace(/\n/g,', ');
+ for(const[k,v]of Object.entries(r)){if(!String(v).trim())continue;if(cur[k]&&String(cur[k])!==String(v))chg.push(`${lab[k]||k} : ${aff(k,cur[k])} → ${aff(k,v)}`);cur[k]=v;done.push(k)}
+ fillForm();for(const k of done)$(`[data-f="${k}"]`)?.classList.add('filled');
+ $('#mailmsg').textContent=(done.length?'Rempli (en vert) : '+done.map(k=>lab[k]||k).join(', ')+'. Vérifie avant d’envoyer.':'Rien reconnu dans ce texte.')+(chg.length?' Remplacé : '+chg.join(' ; ')+'.':'')+(notes.length?' '+notes.join(' '):'');
+ renderPrev();renderList();save(true);
+};
+
+/* ---------- Documents ---------- */
+const TABS=[['pg','PG'],['bl','BL'],['infos','Infos docs'],['facture','Facture'],['simar','SIMAR'],['surete','Sûreté'],['hist','Historique']];
+function leJour(d){const x=pd(d.date);return x?JOURS[x.getDay()]+' '+fr(x):'À COMPLÉTER'}
+function lendemain(d){const x=pd(d.date);if(!x)return 'À COMPLÉTER';x.setDate(x.getDate()+1);return JOURS[x.getDay()]+' '+fr(x)}
+const v=(s,fb='À COMPLÉTER')=>String(s||'').trim()?esc(s):`<span class="red">${fb}</span>`;
+function volJour(d){const x=pd(d.date);return `${esc(d.vol||'')}/${x?String(x.getDate()).padStart(2,'0'):'..'} - ${esc(d.heure||'')} - ${esc(d.trajet||'')}`}
+const POS={"G1":[505.37,43.96,17.99,1,"#000000","c"],"E6":[423.77,108.9,16.41,1,"#000000","c"],"E10":[423.77,160.59,11.51,0,"#000000","c"],"F13":[383.04,189.93,8.99,0,"#000000","l"],"F15":[383.04,220.1,11.51,1,"#000000","l"],"F16":[383.04,240.76,11.51,1,"#000000","l"],"A19":[153.91,311.77,22.99,1,"#000000","c"],"E19":[423.75,311.77,22.99,1,"#ff0000","c"],"B23":[120.85,344.69,11.51,0,"#002060","l"],"F23":[383.04,344.69,11.51,0,"#ff0000","l"],"C25":[207.43,374.67,11.51,0,"#002060","l"],"A31":[115.55,459.02,9.81,0,"#000000","c"],"C31":[323.44,459.02,9.81,1,"#ff0000","c"],"G31":[505.39,459.02,9.81,0,"#000000","c"],"C33":[323.43,482.64,9.81,0,"#000000","c"],"C35":[323.43,506.26,9.81,1,"#000000","c"],"C37":[207.43,535.1,8.99,0,"#000000","l"],"A39":[115.58,564.04,16.41,1,"#000000","c"],"G39":[505.4,553.49,9.81,1,"#000000","c"],"G41":[505.39,573.46,9.81,1,"#000000","c"],"A59":[31.8,796.16,8.99,1,"#000000","l"],"A60":[31.8,807.97,8.99,1,"#000000","l"],"A61":[31.8,819.52,8.99,1,"#000000","l"],"E67":[423.75,94.79,14.81,1,"#ff0000","c"],"E68":[423.74,107.55,8.99,1,"#000000","c"],"E69":[423.74,119.36,8.99,0,"#000000","c"],"E70":[423.71,131.66,8.99,0,"#000000","c"],"E71":[423.76,143.95,8.99,1,"#000000","c"],"E72":[423.76,156.13,8.99,0,"#000000","c"],"F74":[383.04,180.24,8.99,1,"#000000","l"],"F75":[383.04,192.53,8.99,0,"#000000","l"],"F76":[383.04,204.83,8.99,0,"#000000","l"],"F77":[383.04,217.12,8.99,0,"#000000","l"],"A79":[31.8,240.74,8.99,0,"#000000","l"],"A80":[31.8,252.55,8.99,0,"#000000","l"],"A81":[31.8,264.36,8.99,0,"#000000","l"],"B82":[120.85,277.0,8.99,0,"#000000","l"],"F82":[383.04,277.0,8.99,0,"#000000","l"],"B84":[120.85,301.1,8.99,0,"#000000","l"],"F84":[383.04,301.1,8.99,0,"#000000","l"],"B86":[120.85,324.72,8.99,0,"#000000","l"],"F86":[383.04,324.72,8.99,0,"#000000","l"],"A91":[115.58,394.52,9.81,0,"#000000","c"],"C91":[323.4,394.52,9.81,1,"#ff0000","c"],"G91":[505.39,394.2,8.99,0,"#000000","c"],"C93":[323.39,417.81,8.99,0,"#000000","c"],"C95":[323.37,441.43,8.99,1,"#000000","c"],"C97":[323.42,465.05,8.99,1,"#000000","c"],"A101":[115.57,515.55,9.81,1,"#000000","c"],"G101":[505.39,507.86,8.99,0,"#000000","c"],"G102":[505.4,522.62,8.99,0,"#000000","c"],"A104":[31.8,547.35,8.99,1,"#000000","l"],"A105":[31.8,559.16,8.99,1,"#000000","l"],"A106":[31.8,570.97,8.99,1,"#000000","l"],"F90_necker":[297.73,76.9,20.0,1,"#000000","c"],"F91_necker":[56.8,107.7,12.0,0,"#000000","l"],"F90_biomnis":[297.73,76.9,20.0,1,"#000000","c"],"F91_biomnis":[56.8,107.7,12.0,0,"#000000","l"]};
+const PW=595.304,PH=841.89,K=794/PW;
+const AC=x=>String(x??'').trim()?String(x):'À COMPLÉTER';
+function volTxt(d){const x=pd(d.date),v=String(d.vol||'').trim();return [v?(estImp(d)?v:`${v}/${x?String(x.getDate()).padStart(2,'0'):'..'}`):'À COMPLÉTER',d.heure,d.trajet].map(z=>String(z||'').trim()).filter(Boolean).join(' - ')}
+// Limites gauche / droite de chaque case (en points). Un texte trop long est réduit, puis coupé en 2 lignes.
+const LIM={};
+for(const[ks,l,r]of [['G1',443,567],['E6 E10 E19',280,567],['F13 F15 F16 F23',379,567],['A19',28,280],['B23',117,280],['C25',204,567],['A31 A39',28,203],['C31 C33 C35',203,443],['G31 G39 G41',443,567],['A59 A60 A61',28,567],
+ ['E67 E68 E69 E70 E71 E72',280,567],['F74 F75 F76 F77',379,567],['A79 A80 A81',28,567],['B82 B84 B86',117,280],['F82 F84 F86',379,567],['A91 A101',28,203],['C91 C93 C95',203,443],['G91 G101 G102',443,567],['A104 A105 A106',28,567]])
+ for(const k of ks.split(' '))LIM[k]=[l,r];
+const DEUX=new Set(['E6','B23','F23','C25','C31','C33','F82','F84','F86','C91','C93']);
+const polices=Promise.all([document.fonts.load('400 20px InterDoc'),document.fonts.load('700 20px InterDoc')]).then(()=>{if(cur)renderPrev()}).catch(()=>{});
+const cvx=document.createElement('canvas').getContext('2d');
+function larg(t,b){cvx.font=`${b?700:400} 100px InterDoc,Inter,Arial,sans-serif`;return cvx.measureText(t).width/100}
+function place(k,txt){
+ const[x,y,sz,b,col,al]=POS[k],L=LIM[k],t=String(txt).trim().replace(/\s+/g,' ');const c=t.includes('À COMPLÉTER')?'#ff0000':col;
+ const un=(u,yy,z)=>({t:u,x,y:yy,sz:z,b,al,col:c});
+ if(!L)return[un(t,y,sz)];
+ const max=al==='c'?2*Math.min(x-L[0],L[1]-x)-8:L[1]-x-4,w=larg(t,b)*sz;
+ if(w<=max)return[un(t,y,sz)];
+ const r=max/w,mots=t.split(' ');
+ if(r>=.8||!DEUX.has(k)||mots.length<2)return[un(t,y,Math.max(3.5,sz*r))];
+ let best=null;for(let i=1;i<mots.length;i++){const a=mots.slice(0,i).join(' '),z=mots.slice(i).join(' '),m=Math.max(larg(a,b),larg(z,b));if(!best||m<best.m)best={a,z,m}}
+ const s2=Math.max(3.5,Math.min(sz*.9,max/best.m));
+ const h=/^F8/.test(k)?0:.62;
+ return[un(best.a,y-s2*h,s2),un(best.z,y+s2*(1.24-h),s2)];
+}
+const poser=sp=>Object.entries(sp.v).filter(([k,t])=>POS[k]&&String(t??'').trim()).flatMap(([k,t])=>place(k,t));
+// Garde n lignes : les lignes en trop sont regroupées au lieu d'être perdues
+function tenir(a,n,sep=' · '){if(a.length<=n)return a;const o=[];let i=0;for(let r=n;r>0;r--){const c=Math.floor((a.length-i)/r);o.push(a.slice(i,i+c).join(sep));i+=c}return o}
+const fLTA=s=>{const x=String(s||'').replace(/\D/g,'');return x.length===11?`${x.slice(0,3)} / ${x.slice(3,7)} ${x.slice(7)}`:s};
+const fRCA=s=>String(s||'').replace(/^\s*RCA\s*:?\s*/i,'').trim();
+const fVOL=s=>{const n=num(s);return n==null?s:f3(n)};
+function spec(d,t){
+ const o=tenir(lines(d.obs),3),p=num(d.poids),hs=d.hs?'HS CODE : '+String(d.hs).replace(/^\s*HS\s*CODE\s*:?\s*/i,''):'',lta=AC(fLTA(d.lta)),vm=fVOL(d.volume);
+ if(t==='pg'){const im=estImp(d),op=d.operation==='enlevement'?'enl':'liv';return{bg:im?`assets/pg_imp_${op}_v1.jpg`:`assets/pg_${op}_v3.jpg`,f:'inter',v:{F13:im?AC(d.origine):'',G1:AC(d.dossier),E6:AC(d.client),E10:AC(fr(pd(d.date))),F15:volTxt(d),F16:im?fRCA(d.rca):AC(fRCA(d.rca)),A19:lta,E19:d.hawb,B23:AC(d.expediteur),F23:AC(d.destinataire),C25:d.fournisseur,A31:AC(d.colis),C31:AC(d.nature),G31:AC(f2(p)),C33:d.nature2,C35:hs,A39:d.colis,G39:f2(p),G41:vm,A59:o[0],A60:o[1],A61:o[2]}}}
+ if(t==='bl'){const a=tenir(lines(d.bl_adr),6,' - '),c=tenir(lines(d.bl_ct),4),i=tenir(lines(d.bl_ins).map(l=>l.replace('{LENDEMAIN}',lendemain(d)).replace('{ARRIVEE}',leJour(d))),3);const v={B82:AC(d.dossier),F82:d.expediteur,B84:lta,F84:d.fournisseur,B86:d.hawb,F86:d.destinataire,A91:d.colis,C91:d.nature,G91:f2(p),C93:d.nature2,C95:hs,A101:d.colis,G101:f2(p),G102:vm,A104:o[0],A105:o[1],A106:o[2]};
+  ['E67','E68','E69','E70','E71','E72'].forEach((k,n)=>v[k]=a[n]);['F74','F75','F76','F77'].forEach((k,n)=>v[k]=c[n]);['A79','A80','A81'].forEach((k,n)=>v[k]=i[n]);return{bg:'assets/bl_v3.jpg',f:'inter',v}}
+ if(t==='facture'){if(!FLUX[d.flux].facture)return null;const x=pd(d.fdate);return{bg:'assets/f_'+d.flux+'.jpg',f:'times',v:{['F90_'+d.flux]:'FACTURE/INVOICE N° '+(x?fnum(d):'À COMPLÉTER'),['F91_'+d.flux]:'Date : '+(x?fr(x):'À COMPLÉTER')}}}
+}
+function sheet(sp){
+ if(!sp)return `<p class="note" style="padding:16px">Pas de modèle de facture enregistré pour ce flux.</p>`;
+ const T=sp.f==='times',B=T?0.8375:0.8633,fam=T?'"Liberation Serif","Times New Roman",Times,serif':'InterDoc,Inter,Arial,sans-serif';
+ return `<div class="sheet" style="background-image:url(${sp.bg});font-family:${fam.replace(/"/g,"'")}">${poser(sp).map(q=>`<span style="left:${(q.x*K).toFixed(1)}px;top:${((q.y-q.sz*B)*K).toFixed(1)}px;font-size:${(q.sz*K).toFixed(2)}px;font-weight:${q.b?700:400};color:${q.col};${q.al==='c'?'transform:translateX(-50%)':''}">${esc(q.t)}</span>`).join('')}</div>`;
+}
+function simarRows(d){
+ const s=d.simar||FLUX[d.flux].simar||{},dm=s.dims||[],hw=String(d.hawb||'').trim();
+ // {HAWB} dans le commentaire d'un modèle = HAWB du dossier
+ const com=!s.com?'(vide)':s.com.includes('{HAWB}')?(hw?s.com.replace('{HAWB}',hw):''):s.com;
+ return [['Réclamateur','AREX REUNION'],['Compagnie','AIR AUSTRAL'],['Référence interne',d.dossier||''],['LTA / AWB',String(d.lta||'').replace(/\D/g,'')],['Destination de la marchandise',s.dest||''],['Descr. de la marchandise',s.desc||''],['Commentaire',com],['Qté',d.colis||''],['Poids (kg)',d.poids||''],['Longueur (cm)',dm[0]||''],['Largeur (cm)',dm[1]||''],['Hauteur (cm)',dm[2]||''],['Type de marchandise',s.type||''],['Classe de dangereux',s.classe||'']];
+}
+function docSimar(d){
+ const known=!!(d.simar||FLUX[d.flux].simar);
+ return `<div style="padding:16px"><h3 style="font-size:20px;margin-bottom:4px">Infos à saisir dans SIMAR</h3><p class="note" style="margin:0 0 10px">Recopie chaque ligne dans l’écran SIMAR. Le RCA est donné par SIMAR : reporte-le ensuite dans le dossier.${known?'':' <b style="color:var(--warn)">Ce flux n’a pas encore de fiche SIMAR enregistrée : complète les champs vides et vérifie la classe (la dry ice UN1845 est une marchandise dangereuse).</b>'}</p>
+ <table id="simarT">${simarRows(d).map(([k,val],i)=>`<tr><td>${esc(k)}</td><td><b>${val?esc(val):'<span style="color:var(--warn)">À COMPLÉTER</span>'}</b></td><td>${val&&val!=='(vide)'?`<button type="button" data-copy="${i}">Copier</button>`:''}</td></tr>`).join('')}</table></div>`;
+}
+// Infos documents : listes à cocher par dossier, texte gardé dans le modèle
+const cle=(k,x)=>k+':'+x;
+const infDocs=d=>['inf_poch','inf_chauf'].flatMap(k=>[...new Set(lines(d[k]))].map(x=>cle(k,x)));
+function infTitre(d){const a=infDocs(d),c=d.checks||{};return a.length?`Infos docs ${a.filter(x=>c[x]).length}/${a.length}`:'Infos docs'}
+function docInfos(d){
+ const c=d.checks||{},bloc=(k,t)=>{const a=[...new Set(lines(d[k]))];return `<div class="chk"><h4>${t}</h4>${a.length?a.map(x=>`<label><input type="checkbox" data-ck="${esc(cle(k,x))}" ${c[cle(k,x)]?'checked':''} ${RO?'disabled':''}><span>${esc(x)}</span></label>`).join(''):'<p class="note">Rien de noté.</p>'}</div>`},
+  txt=(k,t)=>`<h4>${t}</h4>${String(d[k]||'').trim()?`<p class="itxt">${esc(d[k])}</p>`:'<p class="note">Rien de noté.</p>'}`;
+ const m=modeles.find(x=>x.nom===d.modele),dif=m&&INF.some(k=>String(m.data?.[k]||'')!==String(d[k]||''));
+ return `<div id="infos"><h3>Infos documents</h3><div class="icol">${bloc('inf_poch','Pochette à documents')}${bloc('inf_chauf','Pour le chauffeur')}</div>${txt('inf_fact','Mail de facture')}${txt('inf_autre','Autres infos')}
+ ${dif&&!RO?`<div class="imod"><span>Ces infos sont différentes du modèle « ${esc(m.nom)} ».</span><button type="button" id="bInfMod">Les garder dans le modèle</button></div>`:''}
+ <p class="note">Pour modifier : partie « Infos documents » du formulaire.</p></div>`;
+}
+async function infVersModele(){
+ const m=modeles.find(x=>x.nom===cur.modele);if(!m)return;
+ const{data:f,error:e1}=await sb.from('arex_modeles').select('*').eq('id',m.id).single();if(e1){toast('Refusé : '+e1.message);return}
+ const data={...f.data};for(const k of INF)data[k]=cur[k]||'';
+ const{data:r,error}=await sb.from('arex_modeles').update({data}).eq('id',m.id).select('id');
+ if(error||!r?.length){toast('Refusé : '+(error?.message||'modèle introuvable'));return}
+ m.data=data;renderPrev();toast(`Modèle « ${m.nom} » mis à jour`);
+}
+function docSurete(d){
+ const s=FLUX[d.flux].surete;
+ if(!s)return `<div style="padding:16px"><h3 style="font-size:20px">Bon de sûreté</h3><p class="note">Pas de bon de sûreté enregistré pour ce flux.</p></div>`;
+ const ck=d.checks||{};
+ const items=[`Changer la LTA : mettre <b>${v(d.lta)}</b> en haut de la page 1 (« Identifiant unique pour l’expédition »)`,...s.map(esc)];
+ return `<div style="padding:16px" class="chk"><h3 style="font-size:20px;margin-bottom:4px">Bon de sûreté RAS / SA ARRG</h3><p class="note" style="margin:0 0 6px">Sur le bon de sûreté, seule la LTA change. Coche chaque point une fois vérifié.${num(d.poids)!=null&&num(d.poids)!==36?` <b style="color:var(--warn)">Attention : le poids du dossier (${esc(d.poids)} kg) n’est pas celui du bon (36 kg).</b>`:''}</p>
+ ${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}" ${ck[i]?'checked':''}><span>${i?'Vérifier — ':''}${t}</span></label>`).join('')}</div>`;
+}
+function mails(d){
+ const x=pd(d.date),jd=x?JOURS[x.getDay()]+' '+fr(x):'[DATE]',dest=(d.trajet||'').split('/').pop().trim()||'[DESTINATION]';
+ const p=d.poids||'[POIDS]',col=+(d.colis||1);
+ let di=(String(d.nature2||'').match(/(\d+(?:[.,]\d+)?)\s*KG/i)||[])[1];if(!di&&d.flux==='biomnis')di='35';
+ const colis=col>1?`${col} colis pour un total de ${p} KG`:`un colis de ${p} KG`;
+ let resa;
+ if(d.flux==='necker')resa=`Bonjour,\n\nNous avons ${colis} (substances biologiques UN3373, à conserver à +4°C) à expédier le ${jd} vers ${dest}.\n\nPouvons-nous le charger sur le vol ${d.vol||'[VOL]'} du ${jd} à ${d.heure||'[HEURE]'} ?\n\nSi oui, nous procéderons au dépôt du colis ${jd} en fin de journée.\n\nEn vous remerciant par avance.`;
+ else resa=`Bonjour,\n\nNous avons ${colis}${di?` (dont ${di} KG de dry ice)`:''} à expédier le ${jd} vers ${dest}${d.flux==='biomnis'?' → Identique aux expéditions précédentes':''}.\n\nPouvons-nous le charger sur le vol ${d.vol||'[VOL]'} du ${jd} à ${d.heure||'[HEURE]'} ?\n\nSi oui, nous procéderons au dépôt du colis ${jd} dans la matinée.\n\nEn vous remerciant par avance.`;
+ const conf=`Bonjour,\n\nVotre envoi ${d.dossier||''} est confirmé sur le vol ${d.vol||'[VOL]'} du ${jd} à ${d.heure||'[HEURE]'} (${d.trajet||''}).\n\nLTA : ${d.lta||'[LTA]'}\nNombre de colis : ${d.colis||'[COLIS]'} · Poids : ${p} KG\nLivraison prévue le ${lendemain(d)}.\n\nVous trouverez les documents en pièce jointe.\n\nCordialement,`;
+ return[{id:'resa',titre:'Réservation à Air Austral',objet:`Réservation ${d.vol||''} du ${x?fr(x):''} – ${col} colis ${p} KG${di?' (dont '+di+' KG dry ice)':''} – ${dest}`,texte:resa},
+  {id:'conf',titre:'Confirmation au client',objet:`${d.dossier||'Envoi'} – ${d.vol||''} du ${x?fr(x):''} – LTA ${d.lta||''}`,texte:conf}];
+}
+function docMails(d){
+ return `<div class="mails"><p class="note" style="margin:0">Textes préparés à partir du dossier. Tu peux les modifier ici avant de les copier.</p>${mails(d).map(m=>`<div><h3>${esc(m.titre)}</h3>
+  <label for="mo_${m.id}">Objet</label><input id="mo_${m.id}" value="${esc(m.objet)}"><label for="mt_${m.id}">Message</label><textarea id="mt_${m.id}">${esc(m.texte)}</textarea>
+  <div class="b"><button type="button" class="pri" data-cpm="${m.id}">Copier le message</button><button type="button" data-cpo="${m.id}">Copier l’objet</button><a class="btn" data-mailto="${m.id}" href="#">Ouvrir dans ma messagerie</a></div></div>`).join('')}</div>`;
+}
+function renderPrev(){
+ if(!cur)return;
+ const m=manque(cur),tabs=estImp(cur)?TABS.filter(([k])=>!['facture','simar','surete'].includes(k)):TABS;if(!tabs.some(([k])=>k===tab))tab='pg';
+ const isDoc=['pg','bl','facture'].includes(tab);
+ const body=isDoc?sheet(spec(cur,tab)):tab==='simar'?docSimar(cur):tab==='infos'?docInfos(cur):tab==='hist'?'<div class="hist" id="histBox">Chargement…</div>':tab==='mails'?docMails(cur):docSurete(cur);
+ const name={pg:'PG',bl:'BL',facture:'Facture proforma'}[tab];
+ $('#prev').innerHTML=`<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${k===tab}">${k==='infos'?infTitre(cur):l}</button>`).join('')}</div>
+ <div id="todo" class="${m.length?'':'ok'}">${m.length?`<b>À compléter :</b><ul>${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<b>Rien à compléter.</b>'}</div>
+ ${isDoc?`<div class="acts"><button type="button" class="pri" id="bPdf">Télécharger le ${name} en PDF</button><button type="button" id="bAll">Tout télécharger (PG + BL${FLUX[cur.flux]?.facture&&!estImp(cur)?' + facture':''})</button><span id="pdfMsg"></span></div><div id="stage"><div id="scaler">${body}</div></div>`:body}`;
+ if(isDoc)fit();
+ if(tab==='hist')renderHist();
+}
+function fit(){const st=$('#stage'),sc=$('#scaler');if(!st||!sc)return;const w=st.clientWidth-32;const k=Math.min(1,w/794);sc.style.transform=`scale(${k})`;sc.style.height='';st.style.height=(sc.scrollHeight*k+16)+'px'}
+const ro=new ResizeObserver(()=>fit());ro.observe($('#prev'));
+$('#prev').addEventListener('click',async e=>{
+ const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderPrev();return}
+ const c=e.target.closest('[data-copy]');if(c){const val=simarRows(cur)[+c.dataset.copy][1];try{await navigator.clipboard.writeText(val);c.textContent='Copié ✓'}catch{c.textContent='Copie refusée'}return}
+ const cm=e.target.closest('[data-cpm],[data-cpo]');if(cm){const id=cm.dataset.cpm||cm.dataset.cpo;const v=$((cm.dataset.cpm?'#mt_':'#mo_')+id).value;try{await navigator.clipboard.writeText(v);cm.textContent='Copié ✓'}catch{$((cm.dataset.cpm?'#mt_':'#mo_')+id).select();cm.textContent='Fais Ctrl+C'}return}
+ const mt=e.target.closest('[data-mailto]');if(mt){e.preventDefault();const id=mt.dataset.mailto;location.href='mailto:?subject='+encodeURIComponent($('#mo_'+id).value)+'&body='+encodeURIComponent($('#mt_'+id).value);return}
+ if(e.target.id==='bInfMod'){infVersModele();return}
+ if(e.target.id==='bPdf')pdf([tab]);
+ if(e.target.id==='bAll')pdf(FLUX[cur.flux]?.facture&&!estImp(cur)?['pg','bl','facture']:['pg','bl']);
+});
+$('#prev').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;cur.checks={...(cur.checks||{}),[c.dataset.ck]:c.checked};save(true);const t=$('#prev [data-t=infos]');if(t)t.textContent=infTitre(cur)});
+
+let FONTS=null;
+const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+async function getBuf(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' introuvable');return r.arrayBuffer()}
+async function pdf(tabs){
+ const msg=$('#pdfMsg');
+ if(!window.jspdf){msg.textContent='Outil PDF non chargé, recharge la page.';return}
+ const specs=tabs.map(t=>spec(cur,t)).filter(Boolean);if(!specs.length)return;
+ msg.textContent='Création du PDF…';
+ try{
+  await polices;
+  if(!FONTS)FONTS={r:b64(await getBuf('assets/Inter-Regular.ttf')),b:b64(await getBuf('assets/Inter-Bold.ttf'))};
+  const doc=new jspdf.jsPDF({unit:'pt',format:[PW,PH],compress:true});
+  doc.addFileToVFS('Inter-Regular.ttf',FONTS.r);doc.addFont('Inter-Regular.ttf','Inter','normal');
+  doc.addFileToVFS('Inter-Bold.ttf',FONTS.b);doc.addFont('Inter-Bold.ttf','Inter','bold');
+  for(const[n,sp]of specs.entries()){
+   if(n)doc.addPage([PW,PH]);
+   doc.addImage('data:image/jpeg;base64,'+b64(await getBuf(sp.bg)),'JPEG',0,0,PW,PH);
+   for(const q of poser(sp)){doc.setFont(sp.f==='times'?'times':'Inter',q.b?'bold':'normal');doc.setFontSize(q.sz);doc.setTextColor(q.col);
+    doc.text(q.t,q.x,q.y,{align:q.al==='c'?'center':'left',baseline:'alphabetic'})}
+  }
+  const one=tabs.length===1?tabs[0]:null;const nm={pg:'PG',bl:'BL',facture:'Facture proforma'}[one];
+  const fn=(one==='facture'?`Facture proforma ${FLUX[cur.flux].court} ${fnum(cur)}`:one?`${nm} ${cur.dossier||'sans numero'} ${cur.client||''}`:`Dossier ${cur.dossier||'sans numero'} ${cur.client||''}`).trim().replace(/[^\p{L}\p{N} ._-]/gu,'')+'.pdf';
+  const url=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);msg.textContent='PDF téléchargé : '+fn;
+ }catch(e){msg.textContent='PDF non créé ('+(e.message||e)+').'}
+}
+
+/* ---------- Statistiques du mois ---------- */
+const NOMMOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+let sm=null;
+const cleMois=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
+const nb=(n,d=0)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+// Seuls les dossiers envoyés ou terminés sont des envois ; ceux en cours sont signalés à part
+function calcMois(k){
+ const t=all.filter(d=>duMode(d)&&String(d.date||'').startsWith(k)),f=t.filter(d=>!enCours(d)),par=new Map();
+ for(const d of f){const c=String(d.client||'').trim().replace(/\s+/g,' ').toUpperCase()||'SANS CLIENT',x=par.get(c)||{c,n:0,col:0,kg:0};x.n++;x.col+=num(d.colis)||0;x.kg+=num(d.poids)||0;par.set(c,x)}
+ const l=[...par.values()].sort((a,b)=>b.n-a.n||b.kg-a.kg||a.c.localeCompare(b.c));
+ return{l,n:f.length,col:l.reduce((a,x)=>a+x.col,0),kg:l.reduce((a,x)=>a+x.kg,0),cours:t.length-f.length,sansPoids:f.filter(d=>num(d.poids)==null).length};
+}
+function renderStat(){
+ if(!sm){const t=new Date();sm=new Date(t.getFullYear(),t.getMonth(),1)}
+ const s=calcMois(cleMois(sm.getFullYear(),sm.getMonth())),p=new Date(sm.getFullYear(),sm.getMonth()-1,1),av=calcMois(cleMois(p.getFullYear(),p.getMonth()));
+ $('#sTitre').textContent=`Statistiques ${mode}`;$('#sMois').textContent=`${NOMMOIS[sm.getMonth()]} ${sm.getFullYear()}`;
+ const tu=(v,l,a)=>`<div><b>${v}</b><span>${l}${a==null?'':`<br>${NOMMOIS[p.getMonth()]} : ${a}`}</span></div>`;
+ $('#sBox').innerHTML=`<div class="tu">${tu(nb(s.n),'Envois',nb(av.n))}${tu(nb(s.kg,2)+' kg','Poids total',nb(av.kg,2)+' kg')}${tu(nb(s.col),'Colis',nb(av.col))}${tu(nb(s.l.length),'Clients',nb(av.l.length))}</div>
+ ${s.l.length?`<table><thead><tr><th>Client</th><th class="n">Envois</th><th class="n">Colis</th><th class="n">Poids (kg)</th></tr></thead><tbody>${s.l.map(x=>`<tr><td>${esc(x.c)}</td><td class="n">${nb(x.n)}</td><td class="n">${nb(x.col)}</td><td class="n">${nb(x.kg,2)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${nb(s.n)}</td><td class="n">${nb(s.col)}</td><td class="n">${nb(s.kg,2)}</td></tr></tfoot></table>`:'<p class="vide">Aucun dossier envoyé ou terminé ce mois-ci.</p>'}
+ <p class="note" style="margin-top:14px">Mois de la date ${mode==='import'?'d’arrivée':'de départ'}. Seuls les dossiers « Envoyé » ou « Terminé » comptent : un dossier supprimé disparaît des statistiques.${s.cours?` <b>${s.cours} dossier${s.cours>1?'s':''} encore en cours</b>, pas compté${s.cours>1?'s':''}.`:''}${s.sansPoids?` <b>${s.sansPoids} envoi${s.sansPoids>1?'s':''} sans poids.</b>`:''}</p>`;
+}
+$('#bStat').onclick=()=>{flushHist();cur=null;for(const x of['#adm','#plan','#team','#welcome','#ed'])$(x).classList.add('hidden');$('#stat').classList.remove('hidden');renderList();voir('#stat')};
+$('#sPrev').onclick=()=>{sm=new Date(sm.getFullYear(),sm.getMonth()-1,1);renderStat()};
+$('#sNext').onclick=()=>{sm=new Date(sm.getFullYear(),sm.getMonth()+1,1);renderStat()};
+$('#sNow').onclick=()=>{sm=null;renderStat()};
+
+/* ---------- Planning des vols ---------- */
+let vols=[],wk=null;
+const lundi=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const FLUXVOL={UU975:'necker',UU276:'biomnis'};
+const wkey=()=>'semaine-'+iso(wk);
+const SAFE=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._ -]/g,'').replace(/\s+/g,'_')||'planning';
+const DESTS=['CDG','DZA'];
+function lireProgramme(wb){
+ const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+ let hi=rows.findIndex(r=>r&&r.some(c=>/^vol$/i.test(String(c||'').trim())));if(hi<0)throw new Error('colonne « Vol » introuvable');
+ const H=rows[hi].map(c=>String(c||'').trim().toLowerCase());const ci=n=>H.findIndex(h=>h===n);
+ const cDep=ci('depa'),cArr=ci('arri'),cVol=ci('vol'),cH=ci('hdep'),cAc=ci('acft');
+ if([cDep,cArr,cVol,cH].some(i=>i<0))throw new Error('colonnes Depa / Arri / Vol / Hdep introuvables');
+ const hh=v=>{if(v==null||v==='')return'';if(typeof v==='number'){const m=Math.round((v%1)*1440);return String(Math.floor(m/60)).padStart(2,'0')+'h'+String(m%60).padStart(2,'0')}
+  const t=String(v).match(/(\d{1,2})[:hH](\d{2})/);return t?t[1].padStart(2,'0')+'h'+t[2]:''};
+ let jour=null;const out=[];
+ for(const r of rows.slice(hi+1)){if(!r)continue;
+  const a=String(r[0]??'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(a){const y=a[3].length===2?2000+ +a[3]:+a[3];jour=isoD(a[1],a[2],y)}
+  if(!jour||!r[cVol])continue;
+  const dep=String(r[cDep]||'').trim().toUpperCase(),arr=String(r[cArr]||'').trim().toUpperCase(),h=hh(r[cH]);
+  if(dep!=='RUN'||!DESTS.includes(arr)||!h)continue;
+  out.push({date:jour,vol:String(r[cVol]).replace(/\s/g,'').toUpperCase(),heure:h,trajet:'RUN / '+arr,compagnie:'AIR AUSTRAL',notes:cAc>=0&&r[cAc]?'Avion '+r[cAc]:''});
+ }
+ return out;
+}
+$('#pImp').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!window.XLSX){toast('Outil Excel non chargé, recharge la page');return}
+ let vs;try{vs=lireProgramme(XLSX.read(await f.arrayBuffer(),{type:'array'}))}catch(err){toast('Programme illisible : '+err.message);return}
+ if(!vs.length){toast('Aucun départ RUN → CDG ou DZA trouvé dans ce fichier');return}
+ const ds=vs.map(v=>v.date).sort(),a=ds[0],z=ds[ds.length-1];
+ const{data:ex,error}=await sb.from('arex_vols').select('date,vol').gte('date',a).lte('date',z);if(error){toast(error.message);return}
+ const deja=new Set(ex.map(v=>v.date+v.vol)),nouv=vs.filter(v=>!deja.has(v.date+v.vol));
+ const cdg=nouv.filter(v=>v.trajet.endsWith('CDG')).length,dza=nouv.length-cdg;
+ if(!nouv.length){toast('Tous ces vols sont déjà au planning');wk=lundi(pd(a));chargerVols();return}
+ if(!await ask('Importer le programme ?',`Du ${fr(pd(a))} au ${fr(pd(z))} : ${nouv.length} vol(s) à ajouter (${cdg} vers CDG, ${dza} vers DZA).${vs.length-nouv.length?`\n${vs.length-nouv.length} déjà au planning, ignoré(s).`:''}\n\nSeuls les départs de la Réunion vers CDG et DZA sont gardés.`))return;
+ const{error:e2}=await sb.from('arex_vols').insert(nouv);if(e2){toast('Import refusé : '+e2.message);return}
+ wk=lundi(pd(a));
+ toast(nouv.length+' vol(s) importé(s)');chargerVols();
+};
+async function chargerVols(){
+ if(!sb)return;const a=iso(wk),z=new Date(wk);z.setDate(z.getDate()+6);
+ const{data,error}=await sb.from('arex_vols').select('*').gte('date',a).lte('date',iso(z)).order('date').order('heure');
+ if(error){toast('Planning illisible : '+error.message);return}
+ vols=data;renderPlan();
+}
+function renderPlan(){
+ const z=new Date(wk);z.setDate(z.getDate()+6);$('#pWeek').textContent=`Semaine du ${fr(wk)} au ${fr(z)}`;
+ const t=iso(new Date());let html='';
+ for(let i=0;i<7;i++){const d=new Date(wk);d.setDate(d.getDate()+i);const k=iso(d);
+  const vs=vols.filter(v=>v.date===k),ds=all.filter(x=>x.date===k&&!estImp(x));const pris=new Set();
+  const lab=JOURS[d.getDay()]+' '+fr(d);
+  html+=`<div class="day${k===t?' today':''}"><h3>${esc(lab[0].toUpperCase()+lab.slice(1))}${k===t?' · aujourd’hui':''}</h3>`;
+  if(!vs.length&&!ds.length)html+='<div class="vide">Aucun vol</div>';
+  for(const v of vs){const lies=ds.filter(x=>String(x.vol||'').replace(/\s/g,'').toUpperCase()===String(v.vol).replace(/\s/g,'').toUpperCase());lies.forEach(x=>pris.add(x.id));
+   const dest=/CDG/i.test(v.trajet||'')?' cdg':/DZA/i.test(v.trajet||'')?' dza':'';
+   html+=`<div class="vol${dest}"><div class="h">${esc(v.heure||'')}</div><div><b>${esc(v.vol)}</b> ${esc(v.trajet||'')} <span class="n">${esc(v.compagnie||'')}${v.notes?' · '+esc(v.notes):''}</span>
+    <div class="ds">${lies.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.client||'')}</button>`).join('')||'<span class="n">Aucun dossier sur ce vol</span>'}</div></div>
+    <div class="act edit-only"><button type="button" data-new="${esc(v.id)}">+ Dossier</button><button type="button" class="ghost" data-delv="${esc(v.id)}" style="color:var(--warn)">Retirer</button></div></div>`}
+  const autres=ds.filter(x=>!pris.has(x.id));
+  if(autres.length)html+=`<div class="ds"><span class="n">Dossiers sans vol au planning :</span>${autres.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}">${esc(x.dossier||'sans n°')} · ${esc(x.vol||'')} ${esc(x.client||'')}</button>`).join('')}</div>`;
+  html+='</div>';
+ }
+ $('#pDays').innerHTML='<div class="leg"><span><i style="background:#f2d22e"></i>Paris CDG</span><span><i style="background:#a56ad8"></i>Mayotte DZA</span></div>'+html;
+}
+function planning(){flushHist();cur=null;renderList();if(!wk)wk=lundi(new Date());
+ $('#adm').classList.add('hidden');$('#stat').classList.add('hidden');$('#team').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#plan').classList.remove('hidden');renderPlan();chargerVols();window.scrollTo({top:0})}
+$('#bPlan').onclick=planning;
+$('#pPrev').onclick=()=>{wk.setDate(wk.getDate()-7);chargerVols()};
+$('#pNext').onclick=()=>{wk.setDate(wk.getDate()+7);chargerVols()};
+$('#pToday').onclick=()=>{wk=lundi(new Date());chargerVols()};
+$('#pAddBtn').onclick=()=>{$('#pAdd').classList.toggle('hidden');$('#v_date').value=$('#v_date').value||iso(new Date());$('#v_vol').focus()};
+$('#pAddCancel').onclick=()=>$('#pAdd').classList.add('hidden');
+$('#pAdd').onsubmit=async e=>{e.preventDefault();
+ const v={date:$('#v_date').value,vol:$('#v_vol').value.trim().toUpperCase().replace(/\s/g,''),heure:$('#v_heure').value.trim(),trajet:$('#v_trajet').value.trim().toUpperCase(),compagnie:$('#v_cie').value.trim().toUpperCase(),notes:$('#v_notes').value.trim()};
+ if(!v.date||!v.vol)return;const{error}=await sb.from('arex_vols').insert(v);
+ if(error){toast('Vol non enregistré : '+error.message);return}
+ for(const k of['vol','heure','trajet','notes'])$('#v_'+k).value='';toast('Vol ajouté');wk=lundi(pd(v.date));chargerVols()};
+$('#pDays').onclick=async e=>{
+ const o=e.target.closest('[data-open]');if(o){open(o.dataset.open);return}
+ const n=e.target.closest('[data-new]');if(n){const v=vols.find(x=>x.id===n.dataset.new);if(!v)return;const k=FLUXVOL[v.vol]||'autre';
+  const m=k==='autre'?null:modeles.find(x=>x.base===k&&!estImp(x.data)),x=m?duModele(m):{};
+  creer(k,{...x,date:v.date,vol:v.vol,heure:v.heure||x.heure||FLUX[k].d.heure||'',trajet:v.trajet||x.trajet||FLUX[k].d.trajet||''});return}
+ const dv=e.target.closest('[data-delv]');if(dv){const v=vols.find(x=>x.id===dv.dataset.delv);if(!v||!await ask('Retirer ce vol du planning ?',`${v.vol} du ${fr(pd(v.date))}. Les dossiers ne sont pas supprimés.`))return;
+  const{error}=await sb.from('arex_vols').delete().eq('id',v.id);if(error)toast('Refusé : '+error.message);chargerVols()}
+};
+
+/* ---------- Petits outils ---------- */
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),3200)}
+function ask(t,p,inp){return new Promise(r=>{$('#dT').textContent=t;$('#dP').textContent=p;$('#dIn').classList.toggle('hidden',!inp);if(inp){$('#dName').value=inp.nom||'';$('#dInfo').value=inp.info||''}$('#dlg').classList.remove('hidden');(inp?$('#dName'):$('#dYes')).focus();
+ const end=v=>{$('#dlg').classList.add('hidden');$('#dYes').onclick=$('#dNo').onclick=null;r(v&&inp?{nom:$('#dName').value.trim(),info:$('#dInfo').value.trim()}:v)};$('#dYes').onclick=()=>end(true);$('#dNo').onclick=()=>end(false)})}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').classList.contains('hidden'))$('#dNo').click()});
+
+setMode(mode,true);renderList();show();
+
+/* ---------- Comptes et base Supabase ---------- */
+const DOM='@arex.re';
+function authView(mode){
+ $('#auth').classList.remove('hidden');$('#app').classList.add('hidden');
+ $('#aMode').value=mode;$('#aTitle').textContent={login:'Connexion',signup:'Créer un compte',reset:'Mot de passe oublié',newpw:'Nouveau mot de passe'}[mode];
+ $('#aPw').closest('div').classList.toggle('hidden',mode==='reset');$('#aEmail').closest('div').classList.toggle('hidden',mode==='newpw');
+ $('#aGo').textContent={login:'Se connecter',signup:'Créer mon compte',reset:'Envoyer le lien',newpw:'Enregistrer'}[mode];
+ $('#aLinks').innerHTML=mode==='login'?'<button type="button" class="ghost" data-m="signup">Créer un compte</button><button type="button" class="ghost" data-m="reset">Mot de passe oublié ?</button>':'<button type="button" class="ghost" data-m="login">← Retour à la connexion</button>';
+ $('#aMsg').textContent=mode==='signup'?'Les adresses '+DOM+' sont validées tout de suite. Les autres attendent la validation d’un administrateur.':'';
+}
+$('#aLinks').onclick=e=>{const b=e.target.closest('[data-m]');if(b)authView(b.dataset.m)};
+$('#aForm').onsubmit=async e=>{
+ e.preventDefault();if(!sb)return;const m=$('#aMode').value,em=$('#aEmail').value.trim().toLowerCase(),pw=$('#aPw').value,msg=$('#aMsg');
+ msg.textContent='…';let r;
+ if(m==='login')r=await sb.auth.signInWithPassword({email:em,password:pw});
+ if(m==='signup'){if(pw.length<8){msg.textContent='Mot de passe : 8 caractères minimum.';return}
+  r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname,data:{app:'arex'}}});
+  if(!r.error&&!r.data.session){msg.textContent='Compte créé. Ouvre le mail de confirmation envoyé à '+em+', puis connecte-toi.';return}}
+ if(m==='reset'){r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(!r.error){msg.textContent='Lien envoyé à '+em+'.';return}}
+ if(m==='newpw'){if(pw.length<8){msg.textContent='Mot de passe : 8 caractères minimum.';return}r=await sb.auth.updateUser({password:pw});if(!r.error){toast('Mot de passe changé');enter(r.data.user);return}}
+ if(r?.error)msg.textContent=({'Invalid login credentials':'E-mail ou mot de passe incorrect.','Email not confirmed':'Confirme d’abord ton adresse avec le mail reçu.','User already registered':'Ce compte existe déjà : connecte-toi avec ton mot de passe.'})[r.error.message]||r.error.message;
+};
+$('#bOut').onclick=$('#pOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('#pRetry').onclick=()=>me&&enter(me);
+/* ---------- Paramètres (admin) ---------- */
+let comptes=[];
+async function loadAdmin(){
+ const{data,error}=await sb.from('arex_profiles').select('id,email,role,approved,created_at').order('created_at');
+ if(error){toast('Comptes illisibles : '+error.message);return}
+ comptes=data;
+ $('#admRows').innerHTML=comptes.map(c=>{const moi=c.id===me.id;return `<tr><td>${esc(c.email)}${moi?' <span class="tag t-done">toi</span>':''}</td>
+  <td>${c.approved?'<span class="tag t-ok">Validé</span>':'<span class="tag t-warn">En attente</span>'}</td><td>${esc(ROLES[c.role]||c.role)}</td><td>${esc(fr(new Date(c.created_at)))}</td>
+  <td><div class="b">${moi?'':`${c.approved?`<button type="button" data-a="off" data-id="${esc(c.id)}">Retirer l’accès</button>`:`<button type="button" class="pri" data-a="on" data-id="${esc(c.id)}">Valider</button>`}
+  ${c.role==='admin'?`<button type="button" data-a="user" data-id="${esc(c.id)}">Retirer admin</button>`:`<button type="button" data-a="admin" data-id="${esc(c.id)}">Rendre admin</button>`}
+  <button type="button" class="ghost" data-a="del" data-id="${esc(c.id)}" style="color:var(--warn)">Supprimer</button>`}</div></td></tr>`}).join('');
+}
+async function loadSaves(){
+ const{data,error}=await sb.from('arex_sauvegardes').select('id,created_at,origine,nb_dossiers,nb_vols').order('created_at',{ascending:false});
+ if(error){$('#savRows').innerHTML=`<tr><td>${esc(error.message)}</td></tr>`;return}
+ const dt=s=>{const x=new Date(s);return fr(x)+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
+ $('#savRows').innerHTML=data.length?data.map(v=>`<tr><td>${esc(dt(v.created_at))}</td><td>${v.origine==='auto'?'Automatique':'Manuelle'}</td><td>${v.nb_dossiers}</td><td>${v.nb_vols}</td><td><div class="b"><button type="button" data-dl="${v.id}">Télécharger (Excel)</button><button type="button" data-rest="${v.id}">Dossiers supprimés</button></div></td></tr>`).join(''):'<tr><td class="vide">Aucune sauvegarde pour l’instant.</td></tr>';
+}
+$('#bSave').onclick=async()=>{const{error}=await sb.rpc('arex_faire_sauvegarde',{p_origine:'manuelle'});if(error)toast('Sauvegarde refusée : '+error.message);else{toast('Sauvegarde faite');loadSaves()}};
+$('#savRows').onclick=async e=>{
+ const d=e.target.closest('[data-dl]');
+ if(d){const{data,error}=await sb.from('arex_sauvegardes').select('*').eq('id',d.dataset.dl).single();if(error){toast(error.message);return}
+  if(!window.XLSX){toast('Outil Excel non chargé, recharge la page');return}
+  const wb=XLSX.utils.book_new();const cols=['dossier','statut','client','flux','date','vol','heure','trajet','lta','rca','hawb','expediteur','destinataire','fournisseur','colis','poids','volume','nature','nature2','hs','obs','bl_adr','bl_ct','bl_ins','fdate','ffmt',...INF];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data.dossiers.map(r=>{const o={id:r.id};for(const c of cols)o[c]=c==='statut'?r.statut:(r.data||{})[c]??'';return o})),'Dossiers');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data.vols.map(({id,created_at,...v})=>v)),'Vols');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data.profils),'Comptes');
+  XLSX.writeFile(wb,'Sauvegarde AREX '+fr(new Date(data.created_at)).replace(/\//g,'-')+'.xlsx');return}
+ const r=e.target.closest('[data-rest]');
+ if(r){const{data,error}=await sb.from('arex_sauvegardes').select('id,created_at,dossiers').eq('id',r.dataset.rest).single();if(error){toast(error.message);return}
+  const ids=new Set(all.map(x=>x.id));const miss=data.dossiers.filter(x=>!ids.has(x.id));
+  $('#restBox').innerHTML=`<h3 style="font-size:16px;margin:18px 0 6px">Dossiers absents aujourd’hui (sauvegarde du ${esc(fr(new Date(data.created_at)))})</h3>`+(miss.length?miss.map(x=>`<div class="b" style="align-items:center;margin-bottom:6px"><span>${esc(x.data?.dossier||'sans n°')} · ${esc(x.data?.client||'')} · ${esc(fr(pd(x.data?.date)))}</span><button type="button" class="pri" data-restore="${esc(x.id)}" data-sav="${data.id}">Restaurer</button></div>`).join(''):'<p class="vide">Aucun dossier supprimé depuis cette sauvegarde.</p>')}
+};
+$('#restBox').onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b)return;
+ const{error}=await sb.rpc('arex_restaurer_dossier',{p_sauvegarde:+b.dataset.sav,p_dossier:b.dataset.restore});
+ if(error){toast('Restauration refusée : '+error.message);return}
+ const{data}=await sb.from('arex_dossiers').select('id,data,statut').eq('id',b.dataset.restore).single();if(data&&!all.find(x=>x.id===data.id))all.push({...data.data,id:data.id,statut:data.statut});
+ toast('Dossier restauré');b.closest('div').remove();renderList()};
+$('#bAdmin').onclick=()=>{flushHist();cur=null;renderList();$('#plan').classList.add('hidden');$('#team').classList.add('hidden');$('#stat').classList.add('hidden');$('#welcome').classList.add('hidden');$('#ed').classList.add('hidden');$('#adm').classList.remove('hidden');$('#restBox').innerHTML='';loadAdmin();loadSaves()};
+$('#admClose').onclick=()=>{show()};
+$('#admRows').onclick=async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const c=comptes.find(x=>x.id===b.dataset.id);if(!c)return;
+ const a=b.dataset.a;let r;
+ if(a==='del'){if(!await ask('Supprimer ce compte ?',`${c.email} n’aura plus accès au site. Il pourra se réinscrire, mais devra être validé à nouveau.`))return;r=await sb.from('arex_profiles').delete().eq('id',c.id)}
+ else if(a==='admin'&&!await ask('Rendre administrateur ?',`${c.email} pourra valider et supprimer des comptes.`))return;
+ else r=await sb.from('arex_profiles').update(a==='on'?{approved:true}:a==='off'?{approved:false}:{role:a}).eq('id',c.id);
+ if(a==='admin')r=await sb.from('arex_profiles').update({role:'admin',approved:true}).eq('id',c.id);
+ if(r?.error)toast('Refusé : '+r.error.message);else toast('Compte mis à jour');
+ loadAdmin();
+};
+
+/* ---------- Équipe et présence ---------- */
+let RO=false,online=new Set(),equipe=[],chanP=null;
+const ROLES={admin:'Administrateur',user:'Agent',lecture:'Lecture seule'};
+function ilya(s){if(!s)return 'jamais';const m=Math.round((Date.now()-new Date(s))/60000);if(m<2)return 'à l’instant';if(m<60)return `il y a ${m} min`;const h=Math.round(m/60);if(h<24)return `il y a ${h} h`;const x=new Date(s);return fr(x)}
+async function loadTeam(){
+ const{data,error}=await sb.from('arex_profiles').select('id,email,nom,poste,role,approved,derniere_connexion').eq('approved',true).order('created_at');
+ if(error){toast('Équipe illisible : '+error.message);return}equipe=data;renderTeam();
+}
+function renderTeam(){
+ $('#nOn').textContent=online.size||'';
+ if($('#team').classList.contains('hidden'))return;
+ const adm=prof?.role==='admin';
+ const tri=[...equipe].sort((a,b)=>(online.has(b.id)-online.has(a.id))||String(a.nom||a.email).localeCompare(String(b.nom||b.email)));
+ $('#tSub').textContent=`${online.size} en ligne · ${equipe.length} membre(s)`;
+ $('#tRows').innerHTML=tri.map(u=>{const on=online.has(u.id),moi=u.id===me.id;
+  return `<tr><td><span class="dot${on?' on':''}" title="${on?'En ligne':'Hors ligne'}"></span></td>
+  <td><b>${esc(u.nom||'—')}</b>${moi?' <span class="tag t-done">toi</span>':''}</td><td>${esc(u.email)}</td>
+  <td>${adm?`<input data-poste="${esc(u.id)}" value="${esc(u.poste||'')}" placeholder="ex. Agent de transit, Alternant…">`:esc(u.poste||'—')}</td>
+  <td>${adm&&!moi?`<select data-role="${esc(u.id)}">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:`<span class="rb r-${esc(u.role)}">${esc(ROLES[u.role]||u.role)}</span>`}</td>
+  <td>${on?'<b style="color:#1b7a3d">En ligne</b>':esc(ilya(u.derniere_connexion))}</td></tr>`}).join('');
+}
+$('#bTeam').onclick=()=>{flushHist();cur=null;renderList();for(const x of['#adm','#plan','#stat','#welcome','#ed'])$(x).classList.add('hidden');$('#team').classList.remove('hidden');$('#myName').value=prof?.nom||'';loadTeam();window.scrollTo({top:0})};
+$('#tRows').addEventListener('change',async e=>{
+ const r=e.target.closest('[data-role]'),p=e.target.closest('[data-poste]');
+ if(r){const u=equipe.find(x=>x.id===r.dataset.role);if(r.value==='admin'&&!await ask('Rendre administrateur ?',`${u?.email} pourra valider des comptes et gérer l’équipe.`)){r.value=u.role;return}
+  const{error}=await sb.from('arex_profiles').update({role:r.value}).eq('id',r.dataset.role);if(error){toast('Refusé : '+error.message);r.value=u.role}else{u.role=r.value;toast('Rôle mis à jour')}}
+ if(p){const{error}=await sb.from('arex_profiles').update({poste:p.value.trim()||null}).eq('id',p.dataset.poste);toast(error?'Refusé : '+error.message:'Poste enregistré')}
+});
+$('#bMyName').onclick=async()=>{const n=$('#myName').value.trim();const{error}=await sb.rpc('arex_maj_mon_profil',{p_nom:n});if(error){toast('Refusé : '+error.message);return}prof.nom=n;toast('Nom enregistré');loadTeam()};
+function presence(){
+ if(chanP)return;
+ chanP=sb.channel('equipe',{config:{presence:{key:me.id}}});
+ chanP.on('presence',{event:'sync'},()=>{online=new Set(Object.keys(chanP.presenceState()));renderTeam()})
+  .subscribe(async st=>{if(st==='SUBSCRIBED')await chanP.track({email:me.email,depuis:Date.now()})});
+ sb.rpc('arex_vu');setInterval(()=>sb.rpc('arex_vu'),300000);
+}
+
+let chan=null;
+let prof=null;
+async function enter(u){
+ me=u;
+ let{data:pr,error:pe}=await sb.from('arex_profiles').select('id,email,role,approved,nom,poste').eq('id',u.id).maybeSingle();
+ if(!pe&&!pr){await sb.rpc('arex_rejoindre');({data:pr,error:pe}=await sb.from('arex_profiles').select('id,email,role,approved,nom,poste').eq('id',u.id).maybeSingle())}
+ prof=pr;
+ if(pe||!pr||!pr.approved){authView('login');$('#aForm').classList.add('hidden');$('#aLinks').classList.add('hidden');$('#aTitle').textContent='Compte en attente';$('#pending').classList.remove('hidden');$('#pEmail').textContent=u.email;return}
+ $('#pending').classList.add('hidden');$('#aForm').classList.remove('hidden');$('#aLinks').classList.remove('hidden');
+ $('#bAdmin').classList.toggle('hidden',pr.role!=='admin');
+ RO=pr.role==='lecture';document.body.classList.toggle('ro',RO);
+ $('#auth').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent=u.email;
+ if(ready)return;ready=true;
+ presence();loadModeles();
+ sb.from('arex_prive').select('cle,valeur').then(({data,error})=>{if(error){toast('Infos protégées non chargées : '+error.message);return}
+  for(const{cle,valeur:v}of data||[]){const f=FLUX[cle];if(!f)continue;if(v.bl_ct)f.d.bl_ct=v.bl_ct;if(v.surete)f.surete=v.surete}if(cur)renderPrev()});
+ sb.channel('modeles').on('postgres_changes',{event:'*',schema:'public',table:'arex_modeles'},()=>loadModeles()).subscribe();
+ $('#sync').textContent='Chargement…';
+ const{data,error}=await sb.from('arex_dossiers').select('id,data,statut');
+ if(error){$('#sync').textContent='Erreur';toast('Chargement impossible : '+error.message);return}
+ all=data.map(r=>({...r.data,id:r.id,statut:r.statut||r.data.statut}));
+ $('#sync').textContent=all.length+' dossier(s)';renderList();
+ chan=sb.channel('dossiers').on('postgres_changes',{event:'*',schema:'public',table:'arex_dossiers'},p=>{
+  if(p.eventType==='DELETE'){all=all.filter(d=>d.id!==p.old.id);if(cur&&cur.id===p.old.id){cur=null;show()}}
+  else{const n={...p.new.data,id:p.new.id,statut:p.new.statut};const i=all.findIndex(d=>d.id===n.id);
+   if(cur&&cur.id===n.id){if(saveT||(n.maj||0)<=(cur.maj||0)){renderList();return}Object.assign(cur,n);fillForm(true);renderPrev()}
+   else if(i>=0)all[i]=n;else all.push(n)}
+  renderList()}).subscribe();
+ sb.channel('vols').on('postgres_changes',{event:'*',schema:'public',table:'arex_vols'},()=>{if(!$('#plan').classList.contains('hidden'))chargerVols()}).subscribe();
+}
+(async()=>{
+ const C=window.AREX_CONFIG||{};
+ if(!window.supabase||!C.url||C.url.includes('XXXX')){authView('login');$('#aMsg').textContent='Le site n’est pas encore relié à la base de données.';return}
+ sb=supabase.createClient(C.url,C.anonKey);
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){authView('newpw');return}if(ses?.user&&ev!=='PASSWORD_RECOVERY')enter(ses.user)});
+ const{data:{session}}=await sb.auth.getSession();
+ if(session?.user&&!location.hash.includes('type=recovery'))enter(session.user);else if(!location.hash.includes('type=recovery'))authView('login');
+})();
+}
+</script>
+</body>
+</html>

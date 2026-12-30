@@ -765,9 +765,9 @@ function simarRows(d){
  return [['Réclamateur','AREX REUNION'],['Compagnie','AIR AUSTRAL'],['Référence interne',d.dossier||''],['LTA / AWB',String(d.lta||'').replace(/\D/g,'')],['Destination de la marchandise',s.dest||''],['Descr. de la marchandise',s.desc||''],['Commentaire',com],['Qté',d.colis||''],['Poids (kg)',d.poids||''],['Longueur (cm)',dm[0]||''],['Largeur (cm)',dm[1]||''],['Hauteur (cm)',dm[2]||''],['Type de marchandise',s.type||''],['Classe de dangereux',s.classe||'']];
 }
 function docSimar(d){
- const known=!!(d.simar||FLUX[d.flux].simar);
+ const sm=d.simar||FLUX[d.flux].simar,known=!!sm,vide=k=>k==='Commentaire'&&sm?.com?.includes('{HAWB}')?'METTRE LA HAWB : remplis la case HAWB du dossier, elle s’écrit ici':'À COMPLÉTER';
  return `<div style="padding:16px"><h3 style="font-size:20px;margin-bottom:4px">Infos à saisir dans SIMAR</h3><p class="note" style="margin:0 0 10px">Recopie chaque ligne dans l’écran SIMAR. Le RCA est donné par SIMAR : reporte-le ensuite dans le dossier.${known?'':' <b style="color:var(--warn)">Ce flux n’a pas encore de fiche SIMAR enregistrée : complète les champs vides et vérifie la classe (la dry ice UN1845 est une marchandise dangereuse).</b>'}</p>
- <table id="simarT">${simarRows(d).map(([k,val],i)=>`<tr><td>${esc(k)}</td><td><b>${val?esc(val):'<span style="color:var(--warn)">À COMPLÉTER</span>'}</b></td><td>${val&&val!=='(vide)'?`<button type="button" data-copy="${i}">Copier</button>`:''}</td></tr>`).join('')}</table></div>`;
+ <table id="simarT">${simarRows(d).map(([k,val],i)=>`<tr><td>${esc(k)}</td><td><b>${val?esc(val):`<span style="color:var(--warn)">${vide(k)}</span>`}</b></td><td>${val&&val!=='(vide)'?`<button type="button" data-copy="${i}">Copier</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 // Infos documents : listes à cocher par dossier, texte gardé dans le modèle
 const cle=(k,x)=>k+':'+x;

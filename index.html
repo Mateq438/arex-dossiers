@@ -554,10 +554,25 @@ function controles(d){
  return{b,w};
 }
 const unlocked=new Set();
+// Documents des « Infos docs » pas encore cochés, regroupés par liste
+function docsPasCoches(d){
+ const c=d.checks||{};
+ return[['inf_poch','Pochette'],['inf_chauf','Chauffeur']].map(([k,t])=>[t,[...new Set(lines(d[k]))].filter(x=>!c[cle(k,x)])]).filter(([,l])=>l.length).map(([t,l])=>`${t}, pas coché : ${l.join(', ')}`);
+}
+// Contrôle avant « Envoyé » ou « Terminé » : true si tout est bon ou si on valide quand même ; null si rien à signaler
+async function controleEnvoi(titre,oui){
+ const{b,w}=controles(cur),docs=docsPasCoches(cur),id=cur.id;
+ if(!String(cur.hawb||'').trim()&&String(cur.simar?.com||'').includes('{HAWB}'))w.push('HAWB vide');
+ if(!b.length&&!w.length&&!docs.length)return null;
+ const ok=await ask(titre,[...b.map(x=>'✖ '+x),...docs.map(x=>'☐ '+x),...w.map(x=>'⚠ '+x)].join('\n'),null,{oui,non:'Revenir au dossier'});
+ if(cur?.id!==id)return false;
+ if(!ok&&docs.length&&!b.length){tab='infos';renderPrev();if(matchMedia('(max-width:900px)').matches)voir('#prev')}
+ return ok;
+}
 async function terminer(){
- const{b,w}=controles(cur);
- if(b.length||w.length){if(!await ask(b.length?'Dossier incomplet':'À vérifier avant de terminer',[...b.map(x=>'✖ '+x),...w.map(x=>'⚠ '+x)].join('\n')+'\n\nTerminer quand même ?'))return false}
- else if(!await ask('Terminer ce dossier ?',`${cur.dossier||'Ce dossier'} passera en « Terminé » et ses champs seront verrouillés. Tu pourras toujours le modifier ensuite.`))return false;
+ const c=await controleEnvoi('Pas encore prêt à terminer','Terminer quand même');
+ if(c===false)return false;
+ if(c===null&&!await ask('Terminer ce dossier ?',`${cur.dossier||'Ce dossier'} passera en « Terminé » et ses champs seront verrouillés. Tu pourras toujours le modifier ensuite.`))return false;
  const old=cur.statut||'cours';flushHist();cur.statut='clos';cur.termine_le=new Date().toISOString();cur.termine_par=prof?.nom||me?.email||'';unlocked.delete(cur.id);
  save(true);hist(cur,'statut',{de:old,a:'clos'});fillForm();renderList();toast(`${cur.dossier||'Dossier'} terminé ✔`);return true;
 }
@@ -566,9 +581,7 @@ $('#bEditFin').onclick=()=>{if(unlocked.has(cur.id)){flushHist();unlocked.delete
 $('#fStatut').onchange=async e=>{
  if(e.target.value==='clos'){e.target.value=cur.statut||'cours';await terminer();$('#fStatut').value=cur.statut||'cours';return}
  const v=e.target.value,old=cur.statut||'cours';
- if(v==='envoye'){const{b,w}=controles(cur);
-  if(b.length||w.length){const ok=await ask(b.length?'Dossier pas prêt à envoyer':'À vérifier avant d’envoyer',[...b.map(x=>'✖ '+x),...w.map(x=>'⚠ '+x)].join('\n')+'\n\nPasser quand même en « Envoyé » ?');
-   if(!ok){e.target.value=old;return}}}
+ if(v==='envoye'&&await controleEnvoi('Pas encore prêt à envoyer','Envoyer quand même')===false){$('#fStatut').value=cur?.statut||'cours';return}
  cur.statut=v;save(true);hist(cur,'statut',{de:old,a:v});renderList()};
 $('#bDel').onclick=async()=>{
  if(!await ask('Supprimer ce dossier ?',`Le dossier ${cur.dossier||'sans n°'} sera retiré pour toute l’équipe.`))return;
@@ -980,7 +993,7 @@ $('#pDays').onclick=async e=>{
 
 /* ---------- Petits outils ---------- */
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),3200)}
-function ask(t,p,inp){return new Promise(r=>{$('#dT').textContent=t;$('#dP').textContent=p;$('#dIn').classList.toggle('hidden',!inp);if(inp){$('#dName').value=inp.nom||'';$('#dInfo').value=inp.info||''}$('#dlg').classList.remove('hidden');(inp?$('#dName'):$('#dYes')).focus();
+function ask(t,p,inp,lab){return new Promise(r=>{$('#dYes').textContent=lab?.oui||'Confirmer';$('#dNo').textContent=lab?.non||'Annuler';$('#dT').textContent=t;$('#dP').textContent=p;$('#dIn').classList.toggle('hidden',!inp);if(inp){$('#dName').value=inp.nom||'';$('#dInfo').value=inp.info||''}$('#dlg').classList.remove('hidden');(inp?$('#dName'):lab?$('#dNo'):$('#dYes')).focus();
  const end=v=>{$('#dlg').classList.add('hidden');$('#dYes').onclick=$('#dNo').onclick=null;r(v&&inp?{nom:$('#dName').value.trim(),info:$('#dInfo').value.trim()}:v)};$('#dYes').onclick=()=>end(true);$('#dNo').onclick=()=>end(false)})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').classList.contains('hidden'))$('#dNo').click()});
 
